@@ -1,0 +1,36 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# heavy artifacts live under DATA_ROOT, never in the repo
+data/
+checkpoints/
+*.pt
+*.safetensors
+*.faiss
+.cache/
+llm_cache/
+
+# raw third-party documents (only sources.csv and fetch.py are committed)
+data/raw/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# LaTeX build products
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz

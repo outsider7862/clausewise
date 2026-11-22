@@ -1,0 +1,33 @@
+# DRAFT: unpinned. Versions get pinned once verified together on Colab (see M1/M2).
+torch
+numpy
+pyyaml
+requests
+python-dotenv
+matplotlib
+pandas
+scikit-learn
+tqdm
+pytest
+
+# phase 2
+pymupdf
+beautifulsoup4
+lxml
+trafilatura
+sentence-transformers
+faiss-cpu
+rank-bm25
+
+# phase 3
+transformers
+peft
+trl
+bitsandbytes
+accelerate
+datasets
+
+# eval / bonus
+rouge-score
+bert-score
+gradio

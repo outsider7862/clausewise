@@ -1,0 +1,15 @@
+# External LLM roles. Model IDs change often on free tiers: verify against the
+# provider docs before running and edit here (never hard-code them in code).
+teacher:            # data generation: Phase 1 labels/pairs, benchmark drafts, Phase 3 dataset
+  provider: groq
+  model: TBD        # fill from https://console.groq.com/docs/models
+  temperature: 0.3
+judge:              # LLM-as-judge for evaluation (different family from the teacher)
+  provider: gemini
+  model: TBD        # fill from https://ai.google.dev/gemini-api/docs/models
+  temperature: 0.0
+rate_limits:        # requests per minute; lower than the published limits on purpose
+  groq: 20
+  gemini: 10
+max_retries: 6
+cache_dir: llm_cache   # relative to DATA_ROOT
