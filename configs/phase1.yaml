@@ -1,0 +1,37 @@
+# Phase 1 hyper-parameters. Size limits from the handout: d_model 128-256, layers 2-4, heads 2-4, max_len 128-256.
+tokenizer:
+  vocab_size: 8000
+  min_char_count: 2
+  max_chars: 5000000      # BPE training subsample cap (pure-Python BPE); None = use everything
+model:
+  d_model: 192
+  n_heads: 4
+  n_layers: 3
+  d_ff: 768
+  max_len: 192
+  dropout: 0.1
+encoder:
+  epochs: 15
+  batch_size: 32
+  lr: 0.0005
+decoder:
+  epochs: 20
+  batch_size: 32
+  lr: 0.0006
+seq2seq:
+  epochs: 25
+  batch_size: 32
+  lr: 0.0005
+train:
+  weight_decay: 0.01
+  warmup_frac: 0.05
+  grad_clip: 1.0
+  eval_every: 200
+  seed: 42
+# --smoke overrides (CPU, under 2 minutes, synthetic toy data, never reported as a result)
+smoke:
+  vocab_size: 300
+  model: {d_model: 32, n_heads: 2, n_layers: 2, d_ff: 64, max_len: 48, dropout: 0.0}
+  max_steps: 4
+  n_examples: 120
+  batch_size: 8

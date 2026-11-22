@@ -1,0 +1,142 @@
+"""Label the clause pool with the teacher LLM (5 classes) and write the spot-check CSV.
+
+Labels: Refund / Privacy / Warranty / Liability / Other. The teacher sees written definitions and
+labels clauses in batches; every response is validated and unparseable batches are skipped (and
+retried on the next run, since the client caches successful calls).
+
+Outputs:
+  DATA_ROOT/phase1/clauses.jsonl            updated in place (label, label_source=<model id>)
+  results/phase1/data_report.json           class balance, drop counts, agreement with the public
+                                            UNFAIR-ToS "limitation of liability" tag
+  results/phase1/label_spotcheck.csv        50 stratified rows for manual verification (my_label blank)
+
+Run:  python -m phase1_transformers.label_clauses [--max-rows 4000] [--smoke]
+--smoke labels 20 rows with a stub teacher and touches no real files.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+from collections import Counter
+
+from common.llm_client import LLMClient
+from common.logging import get_logger, save_json_with_config
+from common.paths import results_dir, subdir
+from phase1_transformers.data import LABELS, load_jsonl, save_jsonl
+
+log = get_logger("label_clauses")
+BATCH = 20
+
+SYSTEM = "You are a careful legal-document annotator. Reply with JSON only."
+DEFINITIONS = """Assign each numbered clause from a consumer policy or terms of service exactly ONE label.
+
+Refund    - returns, refunds, exchanges, cancellations with money back, return windows, refund eligibility or process.
+Privacy   - collection, use, sharing, retention or security of personal data; cookies; user data rights and choices.
+Warranty  - product or service warranties and guarantees, defect coverage, repair/replacement, and warranty disclaimers ("as is").
+Liability - limitation or exclusion of liability, damage caps, indemnification, responsibility for losses.
+Other     - anything else (account rules, payment terms, intellectual property, governing law, termination, changes to terms, conduct).
+
+If a clause fits several labels, choose the one that is its main purpose."""
+
+
+def build_prompt(batch: list[dict]) -> str:
+    items = "\n".join(f"{i + 1}. {r['text']}" for i, r in enumerate(batch))
+    return (
+        f"{DEFINITIONS}\n\nClauses:\n{items}\n\n"
+        'Return JSON: {"labels": [{"i": 1, "label": "Refund|Privacy|Warranty|Liability|Other"}, ...]} '
+        f"with exactly {len(batch)} entries."
+    )
+
+
+def parse_labels(text: str, n: int) -> dict[int, str] | None:
+    try:
+        data = json.loads(text)["labels"]
+        out = {int(d["i"]): d["label"] for d in data if d.get("label") in LABELS and 1 <= int(d["i"]) <= n}
+    except (ValueError, KeyError, TypeError):
+        return None
+    return out or None
+
+
+class _StubTeacher:  # smoke mode only: no network, deterministic
+    model = "stub-teacher"
+
+    def complete(self, prompt, system=None, json_mode=False, temperature=None):
+        n = int(prompt.rsplit("exactly ", 1)[1].split()[0])
+        text = json.dumps({"labels": [{"i": i + 1, "label": LABELS[i % 5]} for i in range(n)]})
+        return type("C", (), {"text": text, "model": self.model})()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--max-rows", type=int, default=4000, help="max clauses to label (policy pages first)")
+    ap.add_argument("--smoke", action="store_true")
+    args = ap.parse_args()
+
+    if args.smoke:
+        from phase1_transformers.data import synthetic_clauses
+        rows = [dict(r, source="policy_page", lm_only=False, label=None) for r in synthetic_clauses(20)]
+        teacher = _StubTeacher()
+        out_json, rep_dir = None, subdir("smoke", "label")
+    else:
+        out_json = subdir("phase1") / "clauses.jsonl"
+        rows = load_jsonl(out_json)
+        teacher = LLMClient("teacher")
+        rep_dir = results_dir("phase1")
+
+    # labelling order: domain-matched policy pages first, then a seeded shuffle of ToS sentences
+    todo = [r for r in rows if not r["lm_only"] and r["label"] is None]
+    rng = random.Random(0)
+    pages = [r for r in todo if r["source"] == "policy_page"]
+    others = [r for r in todo if r["source"] != "policy_page"]
+    rng.shuffle(others)
+    todo = (pages + others)[: args.max_rows]
+
+    failed = 0
+    for i in range(0, len(todo), BATCH):
+        batch = todo[i : i + BATCH]
+        resp = teacher.complete(build_prompt(batch), SYSTEM, json_mode=True, temperature=0.0)
+        got = parse_labels(resp.text, len(batch))
+        if got is None:
+            failed += 1
+            continue
+        for j, r in enumerate(batch):
+            if j + 1 in got:
+                r["label"], r["label_source"] = got[j + 1], teacher.model
+        if (i // BATCH) % 10 == 0:
+            log.info("labelled %d/%d", min(i + BATCH, len(todo)), len(todo))
+            if out_json:
+                save_jsonl(out_json, rows)  # periodic save so a quota stop loses nothing
+
+    labelled = [r for r in rows if r["label"] in LABELS]
+    balance = Counter(r["label"] for r in labelled)
+    pub = [r for r in labelled if r.get("public_liability")]
+    report = {
+        "teacher_model": teacher.model,
+        "n_labelled": len(labelled),
+        "class_balance": dict(balance),
+        "failed_batches": failed,
+        "public_liability_rows": len(pub),
+        "teacher_agrees_on_public_liability": (sum(r["label"] == "Liability" for r in pub) / len(pub)) if pub else None,
+    }
+    save_json_with_config(rep_dir / "data_report.json", report, {"batch": BATCH, "max_rows": args.max_rows, "smoke": args.smoke})
+    if out_json:
+        save_jsonl(out_json, rows)
+
+    # stratified 50-row spot check for manual verification
+    spot, per = [], 10
+    for lab in LABELS:
+        pool = [r for r in labelled if r["label"] == lab]
+        rng.shuffle(pool)
+        spot += pool[:per]
+    with (rep_dir / "label_spotcheck.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "text", "teacher_label", "my_label"])
+        for r in spot:
+            w.writerow([r["id"], r["text"], r["label"], ""])
+    log.info("class balance: %s | failed batches: %d | spot-check rows: %d", dict(balance), failed, len(spot))
+
+
+if __name__ == "__main__":
+    main()

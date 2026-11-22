@@ -56,6 +56,11 @@ def _load_config(path: str | Path | None = None) -> dict:
 
 def _get_secret(name: str) -> str:
     """Env var first (local .env or exported), then Colab Secrets."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(REPO_ROOT / ".env")
+    except ImportError:
+        pass
     val = os.environ.get(name)
     if val:
         return val
@@ -215,3 +220,25 @@ def _raise_for_status(r: requests.Response) -> None:
         raise _Retryable(f"HTTP {r.status_code}")
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+
+
+def list_models(provider: str) -> list[str]:
+    """Print-friendly list of model IDs the key can currently use (the authoritative source for configs/llm.yaml)."""
+    if provider == "groq":
+        r = requests.get("https://api.groq.com/openai/v1/models",
+                         headers={"Authorization": f"Bearer {_get_secret('GROQ_API_KEY')}"}, timeout=60)
+        _raise_for_status(r)
+        return sorted(m["id"] for m in r.json()["data"])
+    if provider == "gemini":
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                         headers={"x-goog-api-key": _get_secret("GEMINI_API_KEY")}, timeout=60)
+        _raise_for_status(r)
+        return sorted(m["name"].removeprefix("models/") for m in r.json()["models"]
+                      if "generateContent" in m.get("supportedGenerationMethods", []))
+    raise ValueError(provider)
+
+
+if __name__ == "__main__":  # python -m common.llm_client groq|gemini  -> lists usable model IDs
+    import sys
+    for mid in list_models(sys.argv[1]):
+        print(mid)
