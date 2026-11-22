@@ -68,8 +68,18 @@ def html_clauses(path: Path) -> list[str]:
 def _paragraphs(text: str) -> list[str]:
     """Split plain text into paragraph-sized clauses (blank-line separated, else line separated)."""
     parts = re.split(r"\n\s*\n", text)
-    if len(parts) < 5:
-        parts = text.splitlines()
+    if len(parts) < 5:  # no paragraph breaks: lines are hard-wrapped, so merge them up to sentence ends
+        parts, buf = [], []
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            buf.append(line)
+            if re.search(r"[.!?:;][\"')\]]?$", line):
+                parts.append(" ".join(buf))
+                buf = []
+        if buf:
+            parts.append(" ".join(buf))
     return [t for t in (clean(x) for x in parts) if ok_len(t) and re.search(r"[a-z]", t)]
 
 
