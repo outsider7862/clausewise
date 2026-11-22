@@ -1,6 +1,7 @@
 """Train the encoder-only clause-intent classifier. `python -m phase1_transformers.train_encoder [--smoke]`"""
 from __future__ import annotations
 
+import csv
 import json
 
 import numpy as np
@@ -26,6 +27,20 @@ def class_weights(labels: list[int], n_classes: int, power: float) -> torch.Tens
     w = np.where(n > 0, (len(labels) / (n_classes * np.maximum(n, 1))) ** power, 0.0)
     w = w / ((n * w).sum() / len(labels))
     return torch.tensor(w, dtype=torch.float32)
+
+
+def bootstrap_ci(y_true: list[int], y_pred: list[int], ids: list[int], n_boot: int = 1000, seed: int = 0):
+    """95% percentile bootstrap CI over test examples for accuracy and macro-F1. The test set is small and the
+    rare classes have a handful of examples, so a point estimate alone would overstate certainty."""
+    rng = np.random.default_rng(seed)
+    yt, yp = np.array(y_true), np.array(y_pred)
+    accs, f1s = [], []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(yt), len(yt))
+        accs.append(accuracy_score(yt[i], yp[i]))
+        f1s.append(f1_score(yt[i], yp[i], average="macro", labels=ids, zero_division=0))
+    q = lambda v: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+    return q(accs), q(f1s)
 
 
 def make_loss_fn(weights: torch.Tensor, smoothing: float):
@@ -68,17 +83,23 @@ def main() -> None:
     hist = fit(model, loaders["train"], loaders["val"], loss_fn, tc, ckpt, device, resume=not (args.fresh or args.smoke))
 
     model.eval()
-    y_true, y_pred = [], []
+    y_true, y_pred, conf = [], [], []
     with torch.no_grad():
         for b in loaders["test"]:
-            y_pred += model(b["ids"].to(device)).argmax(-1).tolist()
+            probs = model(b["ids"].to(device)).float().softmax(-1)
+            y_pred += probs.argmax(-1).tolist()
+            conf += probs.max(-1).values.tolist()
             y_true += b["label"].tolist()
     ids = list(range(len(LABELS)))
     cm = confusion_matrix(y_true, y_pred, labels=ids)
+    acc_ci, f1_ci = bootstrap_ci(y_true, y_pred, ids)
     metrics = {
         "n_test": len(y_true),
+        "test_support": dict(zip(LABELS, np.bincount(y_true, minlength=len(LABELS)).tolist())),
         "accuracy": accuracy_score(y_true, y_pred),
+        "accuracy_ci95": acc_ci,
         "macro_f1": f1_score(y_true, y_pred, average="macro", labels=ids, zero_division=0),
+        "macro_f1_ci95": f1_ci,
         "per_class_f1": dict(zip(LABELS, f1_score(y_true, y_pred, average=None, labels=ids, zero_division=0).tolist())),
         "class_counts_train": {l: sum(1 for _, y in ds["train"].items if y == i) for i, l in enumerate(LABELS)},
         "confusion_matrix": cm.tolist(),
@@ -92,6 +113,13 @@ def main() -> None:
                                                        "label_smoothing": smoothing, "class_weights": dict(zip(LABELS, weights.tolist()))})
     plot_loss_curves({"train": hist["train"], "val": hist["val"]}, out / "loss_curve.png", "Encoder classifier")
     plot_confusion_matrix(np.array(cm), LABELS, out / "confusion_matrix.png", "Encoder: clause intent (test)")
+    test_rows = [r for r in clauses["test"] if r.get("label") in LABELS]  # same order as ds["test"] (loader is unshuffled)
+    with (out / "errors.csv").open("w", newline="", encoding="utf-8") as f:  # misclassified test clauses, for error analysis
+        w = csv.writer(f)
+        w.writerow(["id", "gold", "predicted", "confidence", "text"])
+        for r, yt, yp, c in zip(test_rows, y_true, y_pred, conf):
+            if yt != yp:
+                w.writerow([r["id"], LABELS[yt], LABELS[yp], f"{c:.2f}", r["text"]])
     (out / "sanity_checks.md").write_text(classification_sanity(model, tok, device), encoding="utf-8")
     print(json.dumps({k: metrics[k] for k in ("n_test", "accuracy", "macro_f1")}, indent=2), "->", out)
 

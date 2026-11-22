@@ -107,3 +107,13 @@ def test_class_weights_upweight_rare_classes_and_average_to_one():
     assert abs(w[1].item() / w[0].item() - 4.0) < 1e-5  # inverse frequency
     assert abs(class_weights(labels, 3, 0.5)[1].item() / class_weights(labels, 3, 0.5)[0].item() - 2.0) < 1e-5
     assert torch.allclose(class_weights(labels, 3, 0.0)[:2], torch.ones(2))  # power 0 = plain CE
+
+
+def test_bootstrap_ci_brackets_point_estimate_and_widens_for_small_samples():
+    from phase1_transformers.train_encoder import bootstrap_ci
+    yt = [0, 1, 2] * 40
+    yp = [0, 1, 2] * 30 + [1, 2, 0] * 10  # 75% correct
+    (a_lo, a_hi), (f_lo, f_hi) = bootstrap_ci(yt, yp, [0, 1, 2], n_boot=300)
+    assert a_lo < 0.75 < a_hi and f_lo < f_hi
+    (s_lo, s_hi), _ = bootstrap_ci(yt[::10], yp[::10], [0, 1, 2], n_boot=300)  # 12 mixed examples
+    assert (s_hi - s_lo) > (a_hi - a_lo)  # fewer examples -> wider interval
