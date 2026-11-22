@@ -77,6 +77,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-synthetic", type=int, default=4000)
     ap.add_argument("--model", default=None, help="override the teacher model ID (e.g. a second Groq model with its own quota)")
+    ap.add_argument("--role", default="teacher", choices=["teacher", "judge"],
+                    help="which configured LLM to use; 'judge' = Gemini, a separate free quota (Phase 1 data is not judged, so this is safe)")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
 
@@ -86,7 +88,7 @@ def main() -> None:
         teacher, pe, rep_dir, out = None, [], subdir("smoke", "pairs"), subdir("smoke", "pairs") / "pairs.jsonl"
     else:
         pool = [r for r in load_jsonl(subdir("phase1") / "clauses.jsonl") if not r["lm_only"]]
-        teacher, pe, rep_dir, out = LLMClient("teacher", model=args.model), plain_english_pairs(), results_dir("phase1"), subdir("phase1") / "pairs.jsonl"
+        teacher, pe, rep_dir, out = LLMClient(args.role, model=args.model), plain_english_pairs(), results_dir("phase1"), subdir("phase1") / "pairs.jsonl"
 
     rng = random.Random(0)
     rng.shuffle(pool)
@@ -122,6 +124,7 @@ def main() -> None:
     save_jsonl(out, rows)
     report = {
         "teacher_model": getattr(teacher, "model", "stub"),
+        "teacher_provider": getattr(teacher, "provider", "stub"),
         "plain_english_pairs": len(pe),
         "synthetic_kept": len(kept),
         "synthetic_dropped": dict(drops),

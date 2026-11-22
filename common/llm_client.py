@@ -218,7 +218,8 @@ class _Retryable(Exception):
 
 def _raise_for_status(r: requests.Response) -> None:
     if r.status_code == 429 or r.status_code >= 500:
-        if "per day" in r.text.lower() or "daily" in r.text.lower():
+        low = r.text.lower()
+        if "per day" in low or "perday" in low or "daily" in low:  # Gemini quota ids read "...PerDay..."
             raise QuotaExhausted(r.text[:300])
         raise _Retryable(f"HTTP {r.status_code}")
     if r.status_code >= 400:
