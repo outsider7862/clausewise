@@ -4,6 +4,7 @@ teacher:            # data generation: Phase 1 labels/pairs, benchmark drafts, P
   provider: groq
   model: openai/gpt-oss-120b   # from `python -m common.llm_client groq`
   temperature: 0.3
+  reasoning_effort: low   # gpt-oss only; the free tier has a 200k tokens/day cap per model
 judge:              # LLM-as-judge for evaluation (different family from the teacher)
   provider: gemini
   model: gemini-3-flash-preview   # from `python -m common.llm_client gemini`

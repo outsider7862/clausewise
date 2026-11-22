@@ -21,7 +21,7 @@ import json
 import random
 from collections import Counter
 
-from common.llm_client import LLMClient
+from common.llm_client import LLMClient, QuotaExhausted
 from common.logging import get_logger, save_json_with_config
 from common.paths import results_dir, subdir
 from phase1_transformers.data import LABELS, load_jsonl, save_jsonl
@@ -71,6 +71,7 @@ class _StubTeacher:  # smoke mode only: no network, deterministic
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-rows", type=int, default=4000, help="max clauses to label (policy pages first)")
+    ap.add_argument("--model", default=None, help="override the teacher model ID (e.g. a second Groq model with its own quota)")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
 
@@ -82,7 +83,7 @@ def main() -> None:
     else:
         out_json = subdir("phase1") / "clauses.jsonl"
         rows = load_jsonl(out_json)
-        teacher = LLMClient("teacher")
+        teacher = LLMClient("teacher", model=args.model)
         rep_dir = results_dir("phase1")
 
     # labelling order: domain-matched policy pages first, then a seeded shuffle of ToS sentences
@@ -96,7 +97,11 @@ def main() -> None:
     failed = 0
     for i in range(0, len(todo), BATCH):
         batch = todo[i : i + BATCH]
-        resp = teacher.complete(build_prompt(batch), SYSTEM, json_mode=True, temperature=0.0)
+        try:
+            resp = teacher.complete(build_prompt(batch), SYSTEM, json_mode=True, temperature=0.0)
+        except QuotaExhausted as e:
+            log.warning("daily quota reached after %d/%d clauses; saving. Re-run later or pass --model. (%s)", i, len(todo), str(e)[:120])
+            break
         got = parse_labels(resp.text, len(batch))
         if got is None:
             failed += 1
@@ -114,6 +119,7 @@ def main() -> None:
     pub = [r for r in labelled if r.get("public_liability")]
     report = {
         "teacher_model": teacher.model,
+        "label_sources": dict(Counter(r.get("label_source") for r in labelled)),  # rows per labelling model (runs can mix models)
         "n_labelled": len(labelled),
         "class_balance": dict(balance),
         "failed_batches": failed,

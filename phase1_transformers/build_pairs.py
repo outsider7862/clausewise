@@ -24,7 +24,7 @@ from collections import Counter
 
 import requests
 
-from common.llm_client import LLMClient
+from common.llm_client import LLMClient, QuotaExhausted
 from common.logging import get_logger, save_json_with_config
 from common.paths import results_dir, subdir
 from phase1_transformers.data import load_jsonl, save_jsonl
@@ -76,6 +76,7 @@ def plain_english_pairs() -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-synthetic", type=int, default=4000)
+    ap.add_argument("--model", default=None, help="override the teacher model ID (e.g. a second Groq model with its own quota)")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
 
@@ -85,7 +86,7 @@ def main() -> None:
         teacher, pe, rep_dir, out = None, [], subdir("smoke", "pairs"), subdir("smoke", "pairs") / "pairs.jsonl"
     else:
         pool = [r for r in load_jsonl(subdir("phase1") / "clauses.jsonl") if not r["lm_only"]]
-        teacher, pe, rep_dir, out = LLMClient("teacher"), plain_english_pairs(), results_dir("phase1"), subdir("phase1") / "pairs.jsonl"
+        teacher, pe, rep_dir, out = LLMClient("teacher", model=args.model), plain_english_pairs(), results_dir("phase1"), subdir("phase1") / "pairs.jsonl"
 
     rng = random.Random(0)
     rng.shuffle(pool)
@@ -97,7 +98,11 @@ def main() -> None:
         if teacher is None:  # smoke: fake teacher output
             outs = {j + 1: "In short, " + " ".join(r["text"].split()[: len(r["text"].split()) // 2]) for j, r in enumerate(batch)}
         else:
-            resp = teacher.complete(build_prompt(batch), SYSTEM, json_mode=True, temperature=0.3)
+            try:
+                resp = teacher.complete(build_prompt(batch), SYSTEM, json_mode=True, temperature=0.3)
+            except QuotaExhausted as e:
+                log.warning("daily quota reached after %d/%d clauses; saving what we have (%s)", i, len(pool), str(e)[:120])
+                break
             try:
                 outs = {int(d["i"]): str(d["text"]) for d in json.loads(resp.text)["simplified"]}
             except (ValueError, KeyError, TypeError):

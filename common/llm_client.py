@@ -86,13 +86,14 @@ class _RateLimiter:
 
 
 class LLMClient:
-    def __init__(self, role: str, config_path: str | Path | None = None):
+    def __init__(self, role: str, config_path: str | Path | None = None, model: str | None = None):
         cfg = _load_config(config_path)
         if role not in cfg:
             raise KeyError(f"unknown role {role!r}; expected one of teacher/judge")
         self.role = role
         self.provider: str = cfg[role]["provider"]
-        self.model: str = cfg[role]["model"]
+        self.model: str = model or cfg[role]["model"]  # `model` overrides the config (e.g. a second Groq model with its own daily quota)
+        self.reasoning_effort: str | None = cfg[role].get("reasoning_effort")
         if self.model == "TBD":
             raise RuntimeError(f"configs/llm.yaml: model for role {role!r} is still TBD")
         self.default_temperature: float = cfg[role].get("temperature", 0.0)
@@ -177,6 +178,8 @@ class LLMClient:
         body = {"model": self.model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        if self.reasoning_effort and self.model.startswith("openai/gpt-oss"):
+            body["reasoning_effort"] = self.reasoning_effort  # fewer hidden reasoning tokens -> less quota per call
         r = requests.post(
             GROQ_URL,
             headers={"Authorization": f"Bearer {_get_secret('GROQ_API_KEY')}"},
