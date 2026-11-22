@@ -2,11 +2,11 @@
 # provider docs before running and edit here (never hard-code them in code).
 teacher:            # data generation: Phase 1 labels/pairs, benchmark drafts, Phase 3 dataset
   provider: groq
-  model: TBD        # fill from https://console.groq.com/docs/models
+  model: openai/gpt-oss-120b   # from `python -m common.llm_client groq`
   temperature: 0.3
 judge:              # LLM-as-judge for evaluation (different family from the teacher)
   provider: gemini
-  model: TBD        # fill from https://ai.google.dev/gemini-api/docs/models
+  model: gemini-3-flash-preview   # from `python -m common.llm_client gemini`
   temperature: 0.0
 rate_limits:        # requests per minute; lower than the published limits on purpose
   groq: 20
