@@ -65,11 +65,33 @@ def html_clauses(path: Path) -> list[str]:
     return out
 
 
+def _paragraphs(text: str) -> list[str]:
+    """Split plain text into paragraph-sized clauses (blank-line separated, else line separated)."""
+    parts = re.split(r"\n\s*\n", text)
+    if len(parts) < 5:
+        parts = text.splitlines()
+    return [t for t in (clean(x) for x in parts) if ok_len(t) and re.search(r"[a-z]", t)]
+
+
+def pdf_clauses(path: Path) -> list[str]:
+    import pymupdf  # PyMuPDF
+    with pymupdf.open(path) as doc:
+        return _paragraphs("\n\n".join(page.get_text() for page in doc))
+
+
+def file_clauses(path: Path) -> list[str]:
+    if path.suffix == ".pdf":
+        return pdf_clauses(path)
+    if path.suffix == ".txt":
+        return _paragraphs(path.read_text(encoding="utf-8", errors="replace"))
+    return html_clauses(path)
+
+
 def policy_page_rows() -> list[dict]:
     rows = []
-    files = list(subdir("raw").glob("*.html")) + list(subdir("raw", "manual").glob("*.html"))
+    files = [p for d in (subdir("raw"), subdir("raw", "manual")) for ext in ("html", "pdf", "txt") for p in d.glob(f"*.{ext}")]
     for p in sorted(files):
-        for i, t in enumerate(html_clauses(p)):
+        for i, t in enumerate(file_clauses(p)):
             rows.append({"id": f"{p.stem}#{i}", "doc_id": p.stem, "text": t, "source": "policy_page"})
     log.info("policy_page: %d clauses from %d files", len(rows), len(files))
     return rows
