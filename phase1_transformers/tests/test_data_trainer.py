@@ -60,3 +60,18 @@ def test_checkpoint_resume_continues_step_count(tmp_path):
     h2 = fit(DecoderLM(cfg), dl, dl, loss, TrainConfig(epochs=2, eval_every=1000, log_every=1), tmp_path, dev)
     assert h2["val"][-1][0] == 2 * steps1  # resumed from epoch 1, ran exactly one more
     assert (tmp_path / "best.pt").exists()
+
+
+def test_relabel_selects_only_old_labels_of_requested_classes():
+    import random
+    from phase1_transformers.label_clauses import PROMPT_VERSION, select_todo
+    mk = lambda i, lab, src, label_source=None, source="unfair_tos": {
+        "id": str(i), "label": lab, "label_source": label_source, "source": source, "lm_only": False}
+    rows = [
+        mk(0, "Liability", "m"), mk(1, "Liability", "m", f"model|v{PROMPT_VERSION}"),  # already relabelled
+        mk(2, "Refund", "m"), mk(3, None, "m"), mk(4, "Warranty", "m", "model", source="policy_page"),
+        {**mk(5, "Liability", "m"), "lm_only": True},
+    ]
+    got = select_todo(rows, {"Liability", "Warranty"}, 100, random.Random(0))
+    assert [r["id"] for r in got] == ["4", "0"]  # policy page first; v-current, other classes and lm_only excluded
+    assert [r["id"] for r in select_todo(rows, set(), 100, random.Random(0))] == ["3"]  # default = unlabelled only
