@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import random
 from pathlib import Path
 
@@ -48,6 +49,27 @@ def split_of(group: str, fractions=(0.8, 0.1, 0.1), salt: str = "clausewise-p1")
     if h < fractions[0]:
         return "train"
     return "val" if h < fractions[0] + fractions[1] else "test"
+
+
+_URL = re.compile(r"(https?://|www\.|\S+@\S+\.\S+|\b\w+\.(com|org|net|pk)/)", re.I)
+
+
+def is_fragment(text: str) -> bool:
+    """Heuristic for page chrome that is not a clause: dangling list items ("... , or"), bare headings,
+    and link lists. Spot-checking showed these are unlabelable (5 of 14 teacher/human disagreements)."""
+    t = text.strip()
+    words = t.split()
+    if t.endswith((",", ";")) or re.search(r"\b(or|and)$", t, re.I):
+        return True
+    if len(words) < 12 and not re.search(r"[.!?:)\"'`]$", t):  # short and no sentence ending = heading
+        return True
+    return len(_URL.findall(t)) >= 3  # link list
+
+
+def drop_fragments(rows: list[dict], text_key: str = "text") -> list[dict]:
+    kept = [r for r in rows if not is_fragment(r[text_key])]
+    print(f"fragment filter: kept {len(kept)}/{len(rows)} rows ({len(rows) - len(kept)} dropped)")
+    return kept
 
 
 def split_records(rows: list[dict], text_key: str, group_key: str = "doc_id") -> dict[str, list[dict]]:

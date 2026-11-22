@@ -75,3 +75,35 @@ def test_relabel_selects_only_old_labels_of_requested_classes():
     got = select_todo(rows, {"Liability", "Warranty"}, 100, random.Random(0))
     assert [r["id"] for r in got] == ["4", "0"]  # policy page first; v-current, other classes and lm_only excluded
     assert [r["id"] for r in select_todo(rows, set(), 100, random.Random(0))] == ["3"]  # default = unlabelled only
+
+
+def test_early_stopping_halts_when_val_loss_stops_improving(tmp_path):
+    cfg = ModelConfig(vocab_size=len(TOK), d_model=16, n_heads=2, n_layers=1, d_ff=32, max_len=16, dropout=0.0)
+    dl = DataLoader(LMDataset([r["text"] for r in ROWS], TOK, 16), 8, collate_fn=collate_lm)
+    loss = lambda m, b: (F.cross_entropy(m(b["ids"]).flatten(0, 1), b["labels"].flatten(), reduction="sum"), b["labels"].numel())
+    # lr=0: the model never changes, so val loss never improves after the first validation
+    tc = TrainConfig(epochs=20, lr=0.0, eval_every=10**6, log_every=1000, patience=2)
+    h = fit(DecoderLM(cfg), dl, dl, loss, tc, tmp_path, torch.device("cpu"))
+    assert len(h["val"]) == 3  # 1 baseline + 2 without improvement, then stop (not 20 epochs)
+
+
+def test_fragment_filter_drops_chrome_but_keeps_clauses():
+    from phase1_transformers.data import is_fragment
+    drop = ["(or if you need service for a Samsung smartphone, tablet, or wearable device),",
+            "AppleCare Protection Plan for Macs, iPods, Apple TV",
+            "when we use your personal data to tailor advertising to your interests, or",
+            "(b) When you create an account with us (as buyer or seller or otherwise);"]
+    keep = ["Returns are accepted within 30 days of delivery.",
+            "We do not accept items returned without a receipt from a third party vendor",  # ends in 'or' inside a word
+            "use of the service is at your sole risk ."]
+    assert all(is_fragment(t) for t in drop) and not any(is_fragment(t) for t in keep)
+
+
+def test_class_weights_upweight_rare_classes_and_average_to_one():
+    from phase1_transformers.train_encoder import class_weights
+    labels = [0] * 8 + [1] * 2
+    w = class_weights(labels, 3, power=1.0)
+    assert abs(sum(w[y].item() for y in labels) / len(labels) - 1.0) < 1e-6  # mean sample weight = 1
+    assert abs(w[1].item() / w[0].item() - 4.0) < 1e-5  # inverse frequency
+    assert abs(class_weights(labels, 3, 0.5)[1].item() / class_weights(labels, 3, 0.5)[0].item() - 2.0) < 1e-5
+    assert torch.allclose(class_weights(labels, 3, 0.0)[:2], torch.ones(2))  # power 0 = plain CE

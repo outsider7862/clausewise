@@ -31,6 +31,7 @@ class TrainConfig:
     log_every: int = 20
     eval_every: int = 200  # steps; validation also runs at the end of every epoch
     max_steps: int | None = None  # hard cap (used by --smoke)
+    patience: int | None = None  # early stopping: stop after this many validations without a new best val loss
     seed: int = 42
 
     def to_dict(self) -> dict:
@@ -93,7 +94,7 @@ def fit(
 
     step, start_epoch = 0, 0
     history = {"train": [], "val": []}
-    best = float("inf")
+    best, bad = float("inf"), 0  # bad = consecutive validations without improvement
     last_path, best_path = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
     if resume and last_path.exists():
         st = torch.load(last_path, map_location=device)
@@ -102,27 +103,33 @@ def fit(
         sched.load_state_dict(st["sched"])
         scaler.load_state_dict(st["scaler"])
         step, start_epoch, history, best = st["step"], st["epoch"], st["history"], st["best"]
+        bad = st.get("bad", 0)
         log.info("resumed from %s at step %d (epoch %d)", last_path, step, start_epoch)
 
     def save_last(epoch: int) -> None:
         torch.save(
             {"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-             "scaler": scaler.state_dict(), "step": step, "epoch": epoch, "history": history, "best": best},
+             "scaler": scaler.state_dict(), "step": step, "epoch": epoch, "history": history, "best": best, "bad": bad},
             last_path,
         )
 
     def validate() -> None:
-        nonlocal best
+        nonlocal best, bad
         v = evaluate_loss(model, val_loader, loss_fn, device, use_amp)
         history["val"].append((step, v))
         if v < best:
-            best = v
+            best, bad = v, 0
             torch.save({"model": model.state_dict()}, best_path)
+        else:
+            bad += 1
         log.info("step %d  val_loss %.4f  (best %.4f)", step, v, best)
+
+    def should_stop() -> bool:
+        return bool(cfg.patience) and bad >= cfg.patience
 
     t0, run, run_n = time.time(), 0.0, 0
     model.train()
-    done = step >= total_steps
+    done = step >= total_steps or should_stop()
     for epoch in range(start_epoch, cfg.epochs):
         if done:
             break
@@ -146,13 +153,21 @@ def fit(
                 run, run_n = 0.0, 0
             if step % cfg.eval_every == 0:
                 validate()
+                if should_stop():
+                    log.info("early stopping: no val improvement in %d validations (best %.4f)", cfg.patience, best)
+                    done = True
+                    break
             if step >= total_steps:
                 done = True
                 break
         if run_n:
             history["train"].append((step, run / run_n))
             run, run_n = 0.0, 0
-        validate()
+        if not history["val"] or history["val"][-1][0] != step:  # don't validate twice at the same step
+            validate()
+        if should_stop() and not done:
+            log.info("early stopping: no val improvement in %d validations (best %.4f)", cfg.patience, best)
+            done = True
         save_last(epoch + 1)
     if not history["val"] or history["val"][-1][0] != step:
         validate()

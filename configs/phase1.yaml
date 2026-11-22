@@ -11,9 +11,13 @@ model:
   max_len: 192
   dropout: 0.1
 encoder:
-  epochs: 15
+  epochs: 10
   batch_size: 32
   lr: 0.0005
+  dropout: 0.2            # run 1 (dropout 0.1, 15 epochs, plain CE) overfit: val loss best at epoch 2, then rose 0.76 -> 1.8
+  patience: 4             # early stopping, in validations (about 2 per epoch)
+  label_smoothing: 0.1
+  class_weight_power: 0.5 # weights ~ (1/class frequency)^0.5: macro-F1 was 0.53 vs accuracy 0.77 (minority classes missed)
 decoder:
   epochs: 20
   batch_size: 32
