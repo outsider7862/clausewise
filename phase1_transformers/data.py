@@ -154,6 +154,48 @@ class Seq2SeqDataset(Dataset):
         return self.items[i]
 
 
+class DenoiseDataset(Dataset):
+    """BART-style denoising pairs built from raw clauses: src = a corrupted clause, target = the original clause.
+
+    Corruption (on token ids): text infilling (a span of ~span_mean tokens is replaced by ONE mask token) plus
+    random token deletion. To rebuild the clause the model must read the corrupted source through cross-attention,
+    which is what the simplification model failed to learn from ~1.9k pairs alone. The mask token is [SEP], unused
+    elsewhere in seq2seq data (the tokenizer has no dedicated mask id and changing its vocab would invalidate
+    every saved model). static=True fixes the noise once (used for validation so val loss is comparable)."""
+
+    def __init__(self, texts: list[str], tok: BPETokenizer, max_len: int, mask_ratio: float = 0.3,
+                 span_mean: float = 3.0, delete_prob: float = 0.05, seed: int = 0, static: bool = False):
+        self.tok, self.mask_id = tok, tok.sep_id
+        self.mask_ratio, self.span_mean, self.delete_prob = mask_ratio, span_mean, delete_prob
+        self.rng = random.Random(seed)
+        self.clean = [ids for ids in (tok.encode(t)[: max_len - 1] for t in texts) if len(ids) >= 4]
+        self.cache = [self._make(ids) for ids in self.clean] if static else None
+
+    def noise(self, ids: list[int]) -> list[int]:
+        out, i, n = [], 0, len(ids)
+        start_p = self.mask_ratio / self.span_mean  # chance a span starts at each position
+        while i < n:
+            r = self.rng.random()
+            if r < start_p:
+                out.append(self.mask_id)
+                i += max(1, min(n - i, round(self.rng.expovariate(1.0 / self.span_mean))))
+            elif r < start_p + self.delete_prob:
+                i += 1
+            else:
+                out.append(ids[i])
+                i += 1
+        return out or [self.mask_id]
+
+    def _make(self, ids: list[int]):
+        return (self.noise(ids), [self.tok.bos_id] + ids, ids + [self.tok.eos_id])
+
+    def __len__(self):
+        return len(self.clean)
+
+    def __getitem__(self, i):
+        return self.cache[i] if self.cache is not None else self._make(self.clean[i])
+
+
 def collate_s2s(batch, pad_id: int = 0) -> dict:
     B = len(batch)
     S, T = max(len(s) for s, _, _ in batch), max(len(t) for _, t, _ in batch)

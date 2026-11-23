@@ -30,6 +30,14 @@ seq2seq:
   patience: 5
   label_smoothing: 0.1
   no_repeat_ngram: 3      # decoding only
+  pretrain:               # BART-style denoising on the clause pool (train split) before fine-tuning on the pairs
+    epochs: 8
+    lr: 0.0005
+    patience: 3
+    finetune_lr: 0.0003
+    mask_ratio: 0.3
+    span_mean: 3.0
+    delete_prob: 0.05
 train:
   weight_decay: 0.01
   warmup_frac: 0.05

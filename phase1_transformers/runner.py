@@ -14,8 +14,10 @@ from phase1_transformers.tokenizer import BPETokenizer
 from phase1_transformers.trainer import TrainConfig
 
 
-def parse_args(description: str) -> argparse.Namespace:
+def parse_args(description: str, extra_flags: tuple[str, ...] = ()) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=description)
+    for flag in extra_flags:  # e.g. "--no-pretrain"
+        ap.add_argument(flag, action="store_true")
     ap.add_argument("--smoke", action="store_true", help="tiny synthetic run on CPU (<2 min); not a result")
     ap.add_argument("--fresh", action="store_true", help="ignore any existing checkpoint")
     return ap.parse_args()

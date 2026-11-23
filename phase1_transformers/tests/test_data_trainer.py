@@ -117,3 +117,21 @@ def test_bootstrap_ci_brackets_point_estimate_and_widens_for_small_samples():
     assert a_lo < 0.75 < a_hi and f_lo < f_hi
     (s_lo, s_hi), _ = bootstrap_ci(yt[::10], yp[::10], [0, 1, 2], n_boot=300)  # 12 mixed examples
     assert (s_hi - s_lo) > (a_hi - a_lo)  # fewer examples -> wider interval
+
+
+def test_denoise_dataset_targets_are_clean_and_sources_are_corrupted():
+    from phase1_transformers.data import DenoiseDataset
+    texts = [r["text"] for r in ROWS[:40]]
+    ds = DenoiseDataset(texts, TOK, 48, mask_ratio=0.4, span_mean=2.0, seed=0)
+    changed = 0
+    for i in range(len(ds)):
+        src, tin, lab = ds[i]
+        clean = ds.clean[i]
+        assert tin[0] == TOK.bos_id and tin[1:] == clean and lab == clean + [TOK.eos_id]  # target = original clause, shifted
+        assert src and all(tid < len(TOK) for tid in src)
+        changed += src != clean
+    assert changed > 0.8 * len(ds)  # most examples are actually corrupted
+    assert any(TOK.sep_id in ds[i][0] for i in range(len(ds)))  # the mask token appears
+    a = DenoiseDataset(texts, TOK, 48, seed=3, static=True)
+    b = DenoiseDataset(texts, TOK, 48, seed=3, static=True)
+    assert a.cache == b.cache and a[0] == a[0]  # static noise is fixed across reads and reproducible from the seed

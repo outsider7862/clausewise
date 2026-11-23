@@ -1,6 +1,7 @@
 """Train the encoder-decoder to simplify legal clauses. `python -m phase1_transformers.train_seq2seq [--smoke]`"""
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import torch
@@ -11,7 +12,7 @@ from common.logging import save_json_with_config
 from common.plotting import plot_loss_curves
 from common.seed import set_seed
 from phase1_transformers import runner
-from phase1_transformers.data import IGNORE, Seq2SeqDataset, collate_s2s
+from phase1_transformers.data import IGNORE, DenoiseDataset, Seq2SeqDataset, collate_s2s
 from phase1_transformers.metrics import rouge_l_f1
 from phase1_transformers.models import Seq2Seq, count_parameters
 from phase1_transformers.sanity_checks import seq2seq_sanity
@@ -29,7 +30,7 @@ def make_loss_fn(smoothing: float = 0.0):
 
 
 def main() -> None:
-    args = runner.parse_args(__doc__)
+    args = runner.parse_args(__doc__, extra_flags=("--no-pretrain",))
     cfg = runner.load_config(args.smoke)
     set_seed(cfg["train"]["seed"])
     device = runner.get_device()
@@ -55,8 +56,25 @@ def main() -> None:
     model = Seq2Seq(mc)
     print(f"seq2seq params: {count_parameters(model):,}  sizes: " + str({k: len(v) for k, v in ds.items()}))
 
-    ckpt = runner.work_dir("seq2seq", args.smoke) / "ckpt"
-    hist = fit(model, loaders["train"], loaders["val"], loss_fn, tc, ckpt, device, resume=not (args.fresh or args.smoke))
+    pre = scfg.get("pretrain")
+    use_pre = bool(pre) and not args.no_pretrain and clauses is not None
+    name = "seq2seq" if use_pre else "seq2seq_no_pretrain"  # separate dirs so the two runs form a clean ablation
+    resume = not (args.fresh or args.smoke)
+    work = runner.work_dir(name, args.smoke)
+    pre_hist, n_pre = None, 0
+    if use_pre:
+        pre_ds = {
+            "train": DenoiseDataset([r["text"] for r in clauses["train"]], tok, mc.max_len, pre["mask_ratio"], pre["span_mean"], pre["delete_prob"], seed=cfg["train"]["seed"]),
+            "val": DenoiseDataset([r["text"] for r in clauses["val"]], tok, mc.max_len, pre["mask_ratio"], pre["span_mean"], pre["delete_prob"], seed=1, static=True),
+        }
+        n_pre = len(pre_ds["train"])
+        pre_loaders = {"train": DataLoader(pre_ds["train"], bs, shuffle=True, collate_fn=coll), "val": DataLoader(pre_ds["val"], bs, collate_fn=coll)}
+        pre_tc = dataclasses.replace(tc, epochs=1 if args.smoke else pre["epochs"], lr=pre["lr"], patience=None if args.smoke else pre.get("patience"))
+        print(f"pretraining on {n_pre} denoising examples (clauses, train split only)")
+        pre_hist = fit(model, pre_loaders["train"], pre_loaders["val"], loss_fn, pre_tc, work / "ckpt_pretrain", device, resume=resume)
+        tc = dataclasses.replace(tc, lr=pre.get("finetune_lr", tc.lr))  # fine-tune from the best pretrained weights
+
+    hist = fit(model, loaders["train"], loaders["val"], loss_fn, tc, work / "ckpt", device, resume=resume)
 
     # greedy decoding on (up to) 200 test pairs -> ROUGE-L against the reference simplification
     test_rows = pairs["test"][:200]
@@ -82,11 +100,17 @@ def main() -> None:
         "n_decoded": len(scores),
         "params": count_parameters(model),
         "wall_time_s": hist["wall_time_s"],
+        "pretrain": {"enabled": use_pre, "n_examples": n_pre,
+                     "best_val_loss": pre_hist["best_val_loss"] if pre_hist else None,
+                     "steps": pre_hist["val"][-1][0] if pre_hist else 0},
+        "finetune_best_val_loss": hist["best_val_loss"],
     }
-    out = runner.out_dir("seq2seq", args.smoke)
+    out = runner.out_dir(name, args.smoke)
     save_json_with_config(out / "metrics.json", metrics, {"model": mc.to_dict(), "train": tc.to_dict(), "data": "synthetic-smoke" if args.smoke else "real",
-                                                       "label_smoothing": smoothing, "no_repeat_ngram": no_repeat})
-    plot_loss_curves({"train": hist["train"], "val": hist["val"]}, out / "loss_curve.png", "Encoder-decoder")
+                                                       "label_smoothing": smoothing, "no_repeat_ngram": no_repeat, "pretrain_cfg": pre if use_pre else None})
+    plot_loss_curves({"train": hist["train"], "val": hist["val"]}, out / "loss_curve.png", "Encoder-decoder (fine-tuning)")
+    if pre_hist:
+        plot_loss_curves({"train": pre_hist["train"], "val": pre_hist["val"]}, out / "loss_curve_pretrain.png", "Encoder-decoder (denoising pretraining)")
     extra = [(r["src"], r["tgt"]) for r in pairs["test"][:2]]
     (out / "sanity_checks.md").write_text(seq2seq_sanity(model, tok, device, extra, no_repeat_ngram=no_repeat), encoding="utf-8")
     print(metrics, "->", out)
