@@ -86,6 +86,7 @@ def main() -> None:
 
     rows = read_sources()
     todo = [r for r in rows if not args.only or r["doc_id"] in args.only]
+    todo = [r for r in todo if r.get("status", "ok") == "ok"]  # "unavailable" / "wrong_page" rows are recorded, not retried
     if args.smoke:
         todo = todo[:2]
 

@@ -1,35 +1,35 @@
-doc_id,company,policy_type,url,format,retrieved_on
-daraz-returns,Daraz,returns,https://www.daraz.pk/helpcenter/return-policy/,html,
-daraz-refunds,Daraz,refund,https://www.daraz.pk/helpcenter/refund-policy/,html,
-daraz-terms,Daraz,tos,https://www.daraz.pk/helpcenter/terms-of-use/,html,
-daraz-privacy,Daraz,privacy,https://www.daraz.pk/helpcenter/privacy-policy/,html,
-foodpanda-pk-terms,Foodpanda Pakistan,tos,https://www.foodpanda.pk/contents/terms-and-conditions.htm,html,2026-11-22
-foodpanda-pk-privacy,Foodpanda Pakistan,privacy,https://www.foodpanda.pk/contents/privacy.htm,html,2026-11-22
-careem-terms,Careem,tos,https://www.careem.com/en-ae/terms-of-service/,html,
-amazon-returns,Amazon,returns,https://www.amazon.com/gp/help/customer/display.html?nodeId=GKM69DUUYKQWKWX7,html,
-amazon-conditions-of-use,Amazon,tos,https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYSKFV7M,html,
-amazon-privacy,Amazon,privacy,https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ,html,
-apple-iphone-warranty,Apple,warranty,https://www.apple.com/legal/warranty/products/ios-warranty-document-us.pdf,pdf,
-apple-sales-refunds,Apple,returns,https://www.apple.com/legal/sales-support/sales-policies/,html,2026-11-22
-apple-privacy,Apple,privacy,https://www.apple.com/legal/privacy/en-ww/,html,2026-11-22
-samsung-us-warranty,Samsung,warranty,https://www.samsung.com/us/support/warranty/,html,2026-11-22
-samsung-returns,Samsung,returns,https://www.samsung.com/us/support/returns/,html,
-spotify-terms,Spotify,tos,https://www.spotify.com/us/legal/end-user-agreement/,html,2026-11-22
-spotify-privacy,Spotify,privacy,https://www.spotify.com/us/legal/privacy-policy/,html,2026-11-22
-netflix-terms,Netflix,tos,https://help.netflix.com/legal/termsofuse,html,2026-11-22
-netflix-privacy,Netflix,privacy,https://help.netflix.com/legal/privacy,html,2026-11-22
-uber-terms,Uber,tos,https://www.uber.com/legal/en/document/?name=general-terms-of-use&country=united-states&lang=en,html,2026-11-22
-airbnb-terms,Airbnb,tos,https://www.airbnb.com/help/article/2908,html,2026-11-22
-ebay-money-back,eBay,returns,https://www.ebay.com/help/policies/ebay-money-back-guarantee-policy/ebay-money-back-guarantee-policy?id=4210,html,2026-11-22
-walmart-returns,Walmart,returns,https://www.walmart.com/help/article/walmart-standard-return-policy/9c9e5c9ea5be4c8c90bb7d8f0c6c1f15,html,
-bestbuy-returns,Best Buy,returns,https://www.bestbuy.com/site/help-topics/return-exchange-policy/pcmcat260800050014.c,html,
-dell-warranty-terms,Dell,warranty,https://www.dell.com/learn/us/en/uscorp1/terms-conditions/dellwarranty,html,2026-11-22
-hp-warranty,HP,warranty,https://support.hp.com/us-en/document/c00025032,html,
-sony-warranty,Sony,warranty,https://www.sony.com/electronics/support/articles/00019379,html,
-google-play-refunds,Google,returns,https://support.google.com/googleplay/answer/2479637,html,2026-11-22
-steam-refunds,Steam,returns,https://store.steampowered.com/steam_refunds/,html,2026-11-22
-microsoft-services-agreement,Microsoft,tos,https://www.microsoft.com/en-us/servicesagreement,html,2026-11-22
-zoom-terms,Zoom,tos,https://explore.zoom.us/en/terms/,html,2026-11-22
-dropbox-terms,Dropbox,tos,https://www.dropbox.com/terms,html,2026-11-22
-adobe-terms,Adobe,tos,https://www.adobe.com/legal/terms.html,html,
-lenovo-warranty-pdf,Lenovo,warranty,https://www.lenovo.com/us/en/warranty/lenovo-limited-warranty.pdf,pdf,
+doc_id,company,policy_type,url,format,retrieved_on,status
+daraz-returns,Daraz,returns,https://www.daraz.pk/helpcenter/return-policy/,html,2026-11-22,ok
+daraz-refunds,Daraz,refund,https://www.daraz.pk/helpcenter/refund-policy/,html,2026-11-22,ok
+daraz-terms,Daraz,tos,https://www.daraz.pk/helpcenter/terms-of-use/,html,,unavailable
+daraz-privacy,Daraz,privacy,https://www.daraz.pk/helpcenter/privacy-policy/,html,2026-11-22,ok
+foodpanda-pk-terms,Foodpanda Pakistan,tos,https://www.foodpanda.pk/contents/terms-and-conditions.htm,html,2026-11-22,ok
+foodpanda-pk-privacy,Foodpanda Pakistan,privacy,https://www.foodpanda.pk/contents/privacy.htm,html,2026-11-22,ok
+careem-terms,Careem,tos,https://www.careem.com/en-ae/terms-of-service/,html,2026-11-22,ok
+amazon-returns,Amazon,returns,https://www.amazon.com/gp/help/customer/display.html?nodeId=GKM69DUUYKQWKWX7,html,2026-11-22,ok
+amazon-conditions-of-use,Amazon,tos,https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYSKFV7M,html,2026-11-22,ok
+amazon-privacy,Amazon,privacy,https://www.amazon.com/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ,html,2026-11-22,ok
+apple-iphone-warranty,Apple,warranty,https://www.apple.com/legal/warranty/products/ios-warranty-document-us.pdf,pdf,2026-11-22,ok
+apple-sales-refunds,Apple,returns,https://www.apple.com/legal/sales-support/sales-policies/,html,2026-11-22,ok
+apple-privacy,Apple,privacy,https://www.apple.com/legal/privacy/en-ww/,html,2026-11-22,ok
+samsung-us-warranty,Samsung,warranty,https://www.samsung.com/us/support/warranty/,html,2026-11-22,ok
+samsung-returns,Samsung,returns,https://www.samsung.com/us/support/returns/,html,2026-11-22,ok
+spotify-terms,Spotify,tos,https://www.spotify.com/us/legal/end-user-agreement/,html,2026-11-22,ok
+spotify-privacy,Spotify,privacy,https://www.spotify.com/us/legal/privacy-policy/,html,2026-11-22,ok
+netflix-terms,Netflix,tos,https://help.netflix.com/legal/termsofuse,html,2026-11-22,ok
+netflix-privacy,Netflix,privacy,https://help.netflix.com/legal/privacy,html,2026-11-22,ok
+uber-terms,Uber,tos,https://www.uber.com/legal/en/document/?name=general-terms-of-use&country=united-states&lang=en,html,2026-11-22,ok
+airbnb-terms,Airbnb,tos,https://www.airbnb.com/help/article/2908,html,2026-11-22,ok
+ebay-money-back,eBay,returns,https://www.ebay.com/help/policies/ebay-money-back-guarantee-policy/ebay-money-back-guarantee-policy?id=4210,html,2026-11-22,ok
+walmart-returns,Walmart,returns,https://www.walmart.com/help/article/walmart-standard-return-policy/9c9e5c9ea5be4c8c90bb7d8f0c6c1f15,html,2026-11-22,ok
+bestbuy-returns,Best Buy,returns,https://www.bestbuy.com/site/help-topics/return-exchange-policy/pcmcat260800050014.c,html,2026-11-22,ok
+dell-warranty-terms,Dell,warranty,https://www.dell.com/learn/us/en/uscorp1/terms-conditions/dellwarranty,html,2026-11-22,wrong_page
+hp-warranty,HP,warranty,https://support.hp.com/us-en/document/c00025032,html,,unavailable
+sony-warranty,Sony,warranty,https://www.sony.com/electronics/support/articles/00019379,html,,unavailable
+google-play-refunds,Google,returns,https://support.google.com/googleplay/answer/2479637,html,2026-11-22,ok
+steam-refunds,Steam,returns,https://store.steampowered.com/steam_refunds/,html,2026-11-22,ok
+microsoft-services-agreement,Microsoft,tos,https://www.microsoft.com/en-us/servicesagreement,html,2026-11-22,ok
+zoom-terms,Zoom,tos,https://explore.zoom.us/en/terms/,html,2026-11-22,ok
+dropbox-terms,Dropbox,tos,https://www.dropbox.com/terms,html,2026-11-22,ok
+adobe-terms,Adobe,tos,https://www.adobe.com/legal/terms.html,html,2026-11-22,ok
+lenovo-warranty-pdf,Lenovo,warranty,https://www.lenovo.com/us/en/warranty/lenovo-limited-warranty.pdf,pdf,,unavailable

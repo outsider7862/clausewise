@@ -13,7 +13,7 @@ Compliance Assistant. Author: Akram Khan.
 | Part | State |
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
-| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Not started |
+| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Pipeline built; benchmark awaiting hand verification; no results yet |
 | Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Not started |
 | Evaluation benchmark (45 test and 15 dev questions) | Not started |
 | Gradio app, claim-level citation verification | Not started |
@@ -132,10 +132,57 @@ if many synthetic targets stay close to the source wording (this was not measure
 
 ---
 
-## Phase 2 and Phase 3
+## Phase 2: RAG with guardrails
 
-TBD. RAG pipeline design, guardrails, QLoRA configuration and the evaluation methodology will be written
-here from the code and results once they exist.
+The pipeline is built and tested on CPU. **No evaluation numbers exist yet**: the benchmark is drafted and
+waiting for hand verification, and the retrieval ablation, threshold sweep and base-model evaluation have not
+been run. Every result below is `TBD` until they are.
+
+**Corpus.** 29 consumer policy documents (returns, refunds, warranties, terms of service, privacy) from
+Pakistani and global companies, listed in `phase2_rag/corpus/sources.csv`. Five of the 34 candidate sources are
+excluded and recorded with a `status`: four could not be obtained, and one fetch (Dell) returned the shop home
+page instead of the warranty terms. Raw documents are not redistributed. Ingestion produced 1,121 sections and
+about 200,800 words (`results/phase2/parse_quality.json`, which also lists what page chrome was dropped per
+document). Most PDFs here are browser prints of web pages, so their page number is 1 and `section_id` is the
+reliable citation anchor.
+
+**Pipeline** (`phase2_rag/`):
+
+1. `ingest.py` turns HTML, PDF and text into sections (heading plus text) with stable ids `<doc_id>/<clause or heading slug>`.
+   It strips menus, cookie text, footers and any personal data a signed-in browser put into a saved page.
+2. `chunk.py` builds three chunking strategies for the ablation: fixed 256 tokens (overlap 32), fixed 512 (overlap 64),
+   and structure-aware (a chunk per section, token windows only inside long sections, tiny sections merged). Chunk ids
+   look like `daraz-returns_Chunk4`. Every chunk keeps its section id(s), path, page, company and policy type.
+3. `index.py` embeds chunks with `BAAI/bge-small-en-v1.5` (L2-normalised, FAISS exact inner product) and builds a BM25 index.
+4. `retrieve.py` offers dense, BM25 and hybrid retrieval. Hybrid is reciprocal rank fusion of the two rankings.
+5. `generate.py` and `prompts.py` build a context-only prompt (each excerpt prefixed with its chunk id and metadata) and
+   generate greedily with `Qwen/Qwen2.5-1.5B-Instruct`. The same prompt file is shared with Phase 3.
+6. `guardrails.py` has two refusal levels. If the best cosine similarity between the question and any chunk is below a
+   threshold tau, it returns a fixed "insufficient evidence" object without calling the model; tau is tuned on the dev set
+   only. The model may also refuse itself. Outputs are parsed and schema-validated, and cited chunk ids that were not
+   retrieved are counted and stripped. Evaluation uses no repair retries, so JSON validity is reported as the model behaves.
+
+**Answer format** (`schema.py`): `eligibility` (Yes, No, Conditional, NotApplicable or InsufficientEvidence), `answer`,
+`conditions`, `exceptions` and `citations`, with inline citations such as `[daraz-returns_Chunk4]`.
+
+**Evaluation plan** (`evaluate.py`; nothing run yet). A 45-question test set (25 eligibility, 10 informational, 10
+should-refuse, including exception-clause and cross-company cases) and a separate 15-question dev set. Gold labels are
+at the section level, so changing the chunking never invalidates them. Metrics: section-level Recall@k and MRR across
+chunking and retrieval mode, JSON validity, schema compliance, eligibility accuracy with a confusion matrix, citation
+precision and recall, invented-id rate, exception recall and faithfulness (judged by a different model family from the
+data-generating teacher), ROUGE-L, refusal correctness and latency. Questions are drafted by a language model from
+corpus sections and **verified by hand** before any final evaluation.
+
+| Result | Value |
+|---|---|
+| Best chunking and retrieval mode (Recall@k, MRR) | TBD |
+| Chosen tau and refusal precision/recall on dev | TBD |
+| Base model JSON validity and schema compliance | TBD |
+| Base model eligibility accuracy and citation precision | TBD |
+
+## Phase 3: QLoRA fine-tuning
+
+TBD. Dataset, LoRA configuration and the Base vs LoRA ablation will be written here once they exist.
 
 ## Reproduce Phase 1 on Colab
 
@@ -154,7 +201,7 @@ Teacher and judge model ids live in `configs/llm.yaml`; API keys come from envir
 common/                 paths, seeding, logging, plotting, rate-limited cached LLM client
 configs/                YAML settings per phase and for the LLM roles
 phase1_transformers/    tokenizer, modules, models, trainers, data builders, tests, summary script
-phase2_rag/             corpus list and fetch script (the rest is Phase 2)
+phase2_rag/             corpus list, fetch, ingest, chunk, index, retrieve, prompts, guardrails, generate, evaluate, benchmark
 notebooks/              thin Colab drivers
 results/phase1/         metrics, plots, sanity checks, tables
 ```

@@ -1,0 +1,795 @@
+{
+  "config": {
+    "n_documents": 29
+  },
+  "timestamp": "2026-11-23T16:05:42",
+  "result": {
+    "documents": {
+      "daraz-returns": {
+        "file": "daraz-returns.txt",
+        "source_dir": "manual",
+        "format": "txt",
+        "blocks": 62,
+        "sections": 8,
+        "words": 1296,
+        "mean_words_per_section": 162.0,
+        "max_section_words": 424,
+        "headings_detected": 14,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "junk": 1
+        },
+        "dropped_examples": [
+          [
+            "junk",
+            "undefined"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "daraz-refunds": {
+        "file": "daraz-refunds.txt",
+        "source_dir": "manual",
+        "format": "txt",
+        "blocks": 70,
+        "sections": 10,
+        "words": 888,
+        "mean_words_per_section": 88.8,
+        "max_section_words": 219,
+        "headings_detected": 37,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 3,
+        "warnings": []
+      },
+      "daraz-privacy": {
+        "file": "daraz-privacy.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 354,
+        "sections": 17,
+        "words": 5814,
+        "mean_words_per_section": 342.0,
+        "max_section_words": 1689,
+        "headings_detected": 23,
+        "inline_headings": 1,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 1,
+          "tiny_sections": 1
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Help Center How to Buy Corporate & Bulk Purchasing Returns & Refunds Contact Us Purchase P"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": [
+          "very long section(s): chunking will split them"
+        ]
+      },
+      "foodpanda-pk-terms": {
+        "file": "foodpanda-pk-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 168,
+        "sections": 36,
+        "words": 9112,
+        "mean_words_per_section": 253.1,
+        "max_section_words": 1129,
+        "headings_detected": 36,
+        "inline_headings": 6,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "foodpanda-pk-privacy": {
+        "file": "foodpanda-pk-privacy.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 269,
+        "sections": 7,
+        "words": 6571,
+        "mean_words_per_section": 938.7,
+        "max_section_words": 2561,
+        "headings_detected": 8,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": [
+          "very long section(s): chunking will split them"
+        ]
+      },
+      "careem-terms": {
+        "file": "careem-terms.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 872,
+        "sections": 56,
+        "words": 16250,
+        "mean_words_per_section": 290.2,
+        "max_section_words": 1148,
+        "headings_detected": 65,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "chrome_phrase": 1,
+          "footer": 1
+        },
+        "dropped_examples": [
+          [
+            "chrome_phrase",
+            "This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service app"
+          ],
+          [
+            "footer",
+            "Careem © 2026 · All rights reserved · Terms of Service · Privacy Notices"
+          ]
+        ],
+        "duplicate_blocks_removed": 1,
+        "warnings": []
+      },
+      "amazon-returns": {
+        "file": "amazon-returns.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 138,
+        "sections": 26,
+        "words": 1940,
+        "mean_words_per_section": 74.6,
+        "max_section_words": 222,
+        "headings_detected": 38,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "chrome_phrase": 2,
+          "navigation": 2,
+          "footer": 1,
+          "personal_data": 2,
+          "tiny_sections": 2
+        },
+        "dropped_examples": [
+          [
+            "chrome_phrase",
+            "Was this information helpful?"
+          ],
+          [
+            "chrome_phrase",
+            "Back to top"
+          ],
+          [
+            "navigation",
+            "Customer Service About Amazon Conditions of Use Privacy Notice Consumer Health Data Privac"
+          ],
+          [
+            "footer",
+            "© 1996-2026, Amazon.com, Inc. or its affiliates"
+          ],
+          [
+            "navigation",
+            "Prime Video 's Amazon.com Browsing History Black Friday Registry Buy Again Gift Cards Sell"
+          ],
+          [
+            "personal_data",
+            "[redacted]"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "amazon-conditions-of-use": {
+        "file": "amazon-conditions-of-use.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 135,
+        "sections": 32,
+        "words": 4529,
+        "mean_words_per_section": 141.5,
+        "max_section_words": 1094,
+        "headings_detected": 45,
+        "inline_headings": 2,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "chrome_phrase": 2,
+          "navigation": 2,
+          "footer": 1,
+          "personal_data": 2,
+          "tiny_sections": 2
+        },
+        "dropped_examples": [
+          [
+            "chrome_phrase",
+            "Was this information helpful?"
+          ],
+          [
+            "chrome_phrase",
+            "Back to top"
+          ],
+          [
+            "navigation",
+            "Customer Service About Amazon Conditions of Use Privacy Notice Consumer Health Data Privac"
+          ],
+          [
+            "footer",
+            "© 1996-2026, Amazon.com, Inc. or its affiliates"
+          ],
+          [
+            "navigation",
+            "Prime Video 's Amazon.com Browsing History Black Friday Registry Buy Again Gift Cards Sell"
+          ],
+          [
+            "personal_data",
+            "[redacted]"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "amazon-privacy": {
+        "file": "amazon-privacy.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 109,
+        "sections": 20,
+        "words": 3685,
+        "mean_words_per_section": 184.2,
+        "max_section_words": 583,
+        "headings_detected": 33,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 1,
+          "chrome_phrase": 2,
+          "navigation": 2,
+          "footer": 1,
+          "personal_data": 2,
+          "tiny_sections": 2
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Conditions of Use Seller Program Policies Help pages Most Recent Purchases Community Guide"
+          ],
+          [
+            "chrome_phrase",
+            "Was this information helpful?"
+          ],
+          [
+            "chrome_phrase",
+            "Back to top"
+          ],
+          [
+            "navigation",
+            "Customer Service About Amazon Conditions of Use Privacy Notice Consumer Health Data Privac"
+          ],
+          [
+            "footer",
+            "© 1996-2026, Amazon.com, Inc. or its affiliates"
+          ],
+          [
+            "navigation",
+            "Prime Video 's Amazon.com Browsing History Black Friday Registry Buy Again Gift Cards Sell"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "apple-iphone-warranty": {
+        "file": "apple-iphone-warranty.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 121,
+        "sections": 11,
+        "words": 2487,
+        "mean_words_per_section": 226.1,
+        "max_section_words": 766,
+        "headings_detected": 21,
+        "inline_headings": 3,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "tiny_sections": 5,
+          "footer": 2,
+          "menu_like": 2
+        },
+        "dropped_examples": [
+          [
+            "footer",
+            "© 2024 Apple Inc. All rights reserved. Apple and the Apple logo are trademarks of Apple In"
+          ],
+          [
+            "menu_like",
+            "Apple One (1) Year Limited Warranty Legal Hardware "
+          ],
+          [
+            "footer",
+            "Copyright © 2026 Apple Inc. All rights reserved. Privacy Policy Terms of Use Sales and Ref"
+          ],
+          [
+            "menu_like",
+            "Hardware Software Sales & Support Internet Services Intellectual Property More Resources"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "apple-sales-refunds": {
+        "file": "apple-sales-refunds.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 77,
+        "sections": 19,
+        "words": 600,
+        "mean_words_per_section": 31.6,
+        "max_section_words": 95,
+        "headings_detected": 19,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 1
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "AppleCare Protection Plan for Macs, iPods, Apple TV"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "apple-privacy": {
+        "file": "apple-privacy.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 96,
+        "sections": 14,
+        "words": 4358,
+        "mean_words_per_section": 311.3,
+        "max_section_words": 689,
+        "headings_detected": 14,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 1
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Download a copy of this Privacy Policy Your California Privacy Disclosures Information Reg"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "samsung-us-warranty": {
+        "file": "samsung-us-warranty.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 77,
+        "sections": 13,
+        "words": 682,
+        "mean_words_per_section": 52.5,
+        "max_section_words": 202,
+        "headings_detected": 22,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "tiny_sections": 2
+        },
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "samsung-returns": {
+        "file": "samsung-returns.txt",
+        "source_dir": "manual",
+        "format": "txt",
+        "blocks": 172,
+        "sections": 27,
+        "words": 2310,
+        "mean_words_per_section": 85.6,
+        "max_section_words": 630,
+        "headings_detected": 49,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "tiny_sections": 7
+        },
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 10,
+        "warnings": []
+      },
+      "spotify-terms": {
+        "file": "spotify-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 168,
+        "sections": 45,
+        "words": 8603,
+        "mean_words_per_section": 191.2,
+        "max_section_words": 1036,
+        "headings_detected": 54,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "spotify-privacy": {
+        "file": "spotify-privacy.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 583,
+        "sections": 43,
+        "words": 6585,
+        "mean_words_per_section": 153.1,
+        "max_section_words": 803,
+        "headings_detected": 61,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "chrome_phrase": 1
+        },
+        "dropped_examples": [
+          [
+            "chrome_phrase",
+            "Cookies Policy : Information on how we use cookies and how to manage your cookie preferenc"
+          ]
+        ],
+        "duplicate_blocks_removed": 3,
+        "warnings": []
+      },
+      "netflix-terms": {
+        "file": "netflix-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 58,
+        "sections": 34,
+        "words": 3379,
+        "mean_words_per_section": 99.4,
+        "max_section_words": 327,
+        "headings_detected": 37,
+        "inline_headings": 31,
+        "promoted_title_lines": 5,
+        "dropped": {
+          "chrome_phrase": 1
+        },
+        "dropped_examples": [
+          [
+            "chrome_phrase",
+            "Cookie Preferences"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "netflix-privacy": {
+        "file": "netflix-privacy.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 181,
+        "sections": 32,
+        "words": 7797,
+        "mean_words_per_section": 243.7,
+        "max_section_words": 819,
+        "headings_detected": 34,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "navigation": 1,
+          "chrome_phrase": 1
+        },
+        "dropped_examples": [
+          [
+            "navigation",
+            "Payment details: We collect your Payment Method (as defined in the Netflix Terms of Use), "
+          ],
+          [
+            "chrome_phrase",
+            "Cookie Preferences"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "uber-terms": {
+        "file": "uber-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 201,
+        "sections": 19,
+        "words": 14714,
+        "mean_words_per_section": 774.4,
+        "max_section_words": 4087,
+        "headings_detected": 19,
+        "inline_headings": 3,
+        "promoted_title_lines": 3,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": [
+          "very long section(s): chunking will split them"
+        ]
+      },
+      "airbnb-terms": {
+        "file": "airbnb-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 1061,
+        "sections": 283,
+        "words": 39130,
+        "mean_words_per_section": 138.3,
+        "max_section_words": 930,
+        "headings_detected": 333,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 28
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ],
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ],
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ],
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ],
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ],
+          [
+            "menu_like",
+            "888 Brannan Street, San Francisco, CA 94103, United States"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "ebay-money-back": {
+        "file": "ebay-money-back.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 439,
+        "sections": 48,
+        "words": 5639,
+        "mean_words_per_section": 117.5,
+        "max_section_words": 443,
+        "headings_detected": 60,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 1,
+        "warnings": []
+      },
+      "walmart-returns": {
+        "file": "walmart-returns.txt",
+        "source_dir": "manual",
+        "format": "txt",
+        "blocks": 275,
+        "sections": 31,
+        "words": 3816,
+        "mean_words_per_section": 123.1,
+        "max_section_words": 552,
+        "headings_detected": 71,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 2,
+          "tiny_sections": 5
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Pepper Spray/Bear Spray Sex Toys & Vibrators, Pregnancy Tests, Ovulation Tests, & Home Dia"
+          ],
+          [
+            "menu_like",
+            "Prepaid Cell Phone Cards, Prepaid Gaming Cards, Gift cards, SIM Cards Video on Demand, Dow"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "bestbuy-returns": {
+        "file": "bestbuy-returns.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 174,
+        "sections": 41,
+        "words": 2867,
+        "mean_words_per_section": 69.9,
+        "max_section_words": 286,
+        "headings_detected": 46,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 4
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Member Status Standard My Best Buy Plus™ and My Best Buy Total™ members"
+          ],
+          [
+            "menu_like",
+            "Visit our Support Center Check your Order Status Shipping, Delivery & Store Pickup Returns"
+          ],
+          [
+            "menu_like",
+            "Accessibility Terms & Conditions Privacy Interest-Based Ads State Privacy Rights Health Da"
+          ],
+          [
+            "menu_like",
+            "Gift Ideas Black Friday Deals Deal of the Day My Best Buy Memberships Credit Cards More As"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "google-play-refunds": {
+        "file": "google-play-refunds.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 32,
+        "sections": 7,
+        "words": 372,
+        "mean_words_per_section": 53.1,
+        "max_section_words": 225,
+        "headings_detected": 7,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": [
+          "very little text extracted"
+        ]
+      },
+      "steam-refunds": {
+        "file": "steam-refunds.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 45,
+        "sections": 17,
+        "words": 1112,
+        "mean_words_per_section": 65.4,
+        "max_section_words": 220,
+        "headings_detected": 16,
+        "inline_headings": 0,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 2
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Home Discovery Queue Wishlist Points Shop News Charts"
+          ],
+          [
+            "menu_like",
+            "Home Discovery Queue Wishlist Points Shop News Charts"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "microsoft-services-agreement": {
+        "file": "microsoft-services-agreement.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 428,
+        "sections": 45,
+        "words": 17023,
+        "mean_words_per_section": 378.3,
+        "max_section_words": 1823,
+        "headings_detected": 57,
+        "inline_headings": 14,
+        "promoted_title_lines": 0,
+        "dropped": {
+          "menu_like": 1
+        },
+        "dropped_examples": [
+          [
+            "menu_like",
+            "Default Homepage and New Tab Page on Microsoft Edge"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": [
+          "very long section(s): chunking will split them"
+        ]
+      },
+      "zoom-terms": {
+        "file": "zoom-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 175,
+        "sections": 99,
+        "words": 13409,
+        "mean_words_per_section": 135.4,
+        "max_section_words": 750,
+        "headings_detected": 114,
+        "inline_headings": 78,
+        "promoted_title_lines": 0,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "dropbox-terms": {
+        "file": "dropbox-terms.html",
+        "source_dir": "raw",
+        "format": "html",
+        "blocks": 97,
+        "sections": 22,
+        "words": 4115,
+        "mean_words_per_section": 187.0,
+        "max_section_words": 963,
+        "headings_detected": 21,
+        "inline_headings": 0,
+        "promoted_title_lines": 21,
+        "dropped": {},
+        "dropped_examples": [],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      },
+      "adobe-terms": {
+        "file": "adobe-terms.pdf",
+        "source_dir": "manual",
+        "format": "pdf",
+        "blocks": 737,
+        "sections": 59,
+        "words": 11701,
+        "mean_words_per_section": 198.3,
+        "max_section_words": 1005,
+        "headings_detected": 64,
+        "inline_headings": 3,
+        "promoted_title_lines": 40,
+        "dropped": {
+          "footer": 1,
+          "menu_like": 1
+        },
+        "dropped_examples": [
+          [
+            "footer",
+            "Copyright © 2026 Adobe. All rights reserved. / Privacy / Terms of Use / Cookie preferences"
+          ],
+          [
+            "menu_like",
+            "Legal Trade Compliance Copyright, Trademark and DMCA Law Enforcement Requests Privacy Abou"
+          ]
+        ],
+        "duplicate_blocks_removed": 0,
+        "warnings": []
+      }
+    },
+    "missing_documents": [],
+    "excluded_documents": {
+      "daraz-terms": "unavailable",
+      "dell-warranty-terms": "wrong_page",
+      "hp-warranty": "unavailable",
+      "sony-warranty": "unavailable",
+      "lenovo-warranty-pdf": "unavailable"
+    }
+  }
+}
