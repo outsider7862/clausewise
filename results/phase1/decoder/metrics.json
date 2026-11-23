@@ -1,0 +1,38 @@
+{
+  "config": {
+    "model": {
+      "vocab_size": 8000,
+      "d_model": 192,
+      "n_heads": 4,
+      "n_layers": 3,
+      "d_ff": 768,
+      "max_len": 192,
+      "dropout": 0.1,
+      "pad_id": 0,
+      "n_classes": 5
+    },
+    "train": {
+      "epochs": 20,
+      "lr": 0.0006,
+      "weight_decay": 0.01,
+      "warmup_frac": 0.05,
+      "min_lr_frac": 0.1,
+      "grad_clip": 1.0,
+      "log_every": 20,
+      "eval_every": 200,
+      "max_steps": null,
+      "patience": null,
+      "seed": 42
+    },
+    "data": "real"
+  },
+  "timestamp": "2026-11-22T16:50:54",
+  "result": {
+    "test_loss": 4.106531560364061,
+    "test_perplexity": 60.735693731997294,
+    "val_perplexity": 79.49361146651178,
+    "uniform_baseline_perplexity": 8000,
+    "params": 2870976,
+    "wall_time_s": 59.66253685951233
+  }
+}

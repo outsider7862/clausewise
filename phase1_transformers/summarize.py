@@ -1,0 +1,135 @@
+"""Build the Phase 1 summary tables (markdown + LaTeX) from the files in results/phase1/.
+
+Every number is read from a metrics file (or the hand-checked label CSV); nothing is typed in by hand.
+Run:  python -m phase1_transformers.summarize
+Writes results/phase1/tables/phase1_summary.md and phase1_summary.tex.
+"""
+from __future__ import annotations
+
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+from common.paths import REPO_ROOT
+
+LABELS = ["Refund", "Privacy", "Warranty", "Liability", "Other"]
+
+
+def _load(res: Path, rel: str) -> dict:
+    return json.loads((res / rel).read_text(encoding="utf-8"))["result"]
+
+
+def _f(x, nd: int = 3) -> str:
+    return "-" if x is None else f"{x:.{nd}f}"
+
+
+def _ci(c) -> str:
+    return "-" if not c else f"[{c[0]:.3f}, {c[1]:.3f}]"
+
+
+def label_agreement(path: Path) -> tuple[int, int, dict[str, tuple[int, int]]]:
+    """Agreement between the teacher's labels and the author's hand labels on the spot-check sample."""
+    rows = [r for r in csv.DictReader(path.open(encoding="utf-8")) if r["my_label"].strip()]
+    agree = sum(r["teacher_label"] == r["my_label"] for r in rows)
+    per = {}
+    for lab in LABELS:
+        sub = [r for r in rows if r["teacher_label"] == lab]
+        per[lab] = (sum(r["teacher_label"] == r["my_label"] for r in sub), len(sub))
+    return agree, len(rows), per
+
+
+def build_tables(res: Path) -> list[dict]:
+    enc, base = _load(res, "encoder/metrics.json"), _load(res, "encoder_run1_baseline/metrics.json")
+    dec = _load(res, "decoder/metrics.json")
+    s2s, s2s0 = _load(res, "seq2seq/metrics.json"), _load(res, "seq2seq_no_pretrain/metrics.json")
+    data, pairs = _load(res, "data_report.json"), _load(res, "pairs_report.json")
+    agree, n_chk, per_chk = label_agreement(res / "label_spotcheck_filled.csv")
+
+    t1 = {
+        "title": "Phase 1 headline results (test split)",
+        "header": ["Model", "Task", "Params", "Test result"],
+        "rows": [
+            ["Encoder-only", "Clause intent (5 classes)", f"{enc['params']:,}",
+             f"accuracy {_f(enc['accuracy'])} {_ci(enc.get('accuracy_ci95'))}; macro-F1 {_f(enc['macro_f1'])} {_ci(enc.get('macro_f1_ci95'))}"],
+            ["Decoder-only", "Next-token LM on clauses", f"{dec['params']:,}",
+             f"perplexity {_f(dec['test_perplexity'], 1)} (uniform baseline {dec['uniform_baseline_perplexity']:,})"],
+            ["Encoder-decoder", "Clause to plain English", f"{s2s['params']:,}",
+             f"perplexity {_f(s2s['test_perplexity'], 1)}; ROUGE-L {_f(s2s['rouge_l_f1_vs_reference'])} (copy-the-clause baseline {_f(s2s['rouge_l_f1_copy_baseline'])})"],
+        ],
+    }
+    t2 = {
+        "title": f"Encoder classifier, per-class F1: first run (unfiltered data, n={base['n_test']}) vs final run (n={enc['n_test']})",
+        "header": ["Class", "Train n", "Test n", "F1 first run", "F1 final run"],
+        "rows": [[lab, str(enc["class_counts_train"][lab]), str(enc["test_support"][lab]),
+                  _f(base["per_class_f1"][lab]), _f(enc["per_class_f1"][lab])] for lab in LABELS]
+                + [["macro-F1", "", str(enc["n_test"]), _f(base["macro_f1"]), _f(enc["macro_f1"])],
+                   ["accuracy", "", "", _f(base["accuracy"]), _f(enc["accuracy"])]],
+    }
+    rows3 = [
+        ("Test NLL", "test_loss"), ("Test perplexity", "test_perplexity"), ("ROUGE-L vs reference", "rouge_l_f1_vs_reference"),
+        ("ROUGE-L, output vs source", "rouge_l_f1_output_vs_source"), ("ROUGE-L, copy-the-clause baseline", "rouge_l_f1_copy_baseline"),
+        ("Best fine-tuning val loss", "finetune_best_val_loss"),
+    ]
+    t3 = {
+        "title": "Encoder-decoder: effect of denoising pretraining",
+        "header": ["Metric", "No pretraining", "With pretraining"],
+        "rows": [[name, _f(s2s0[k]), _f(s2s[k])] for name, k in rows3]
+                + [["Pretraining examples", "-", f"{s2s['pretrain']['n_examples']:,}"],
+                   ["Pretraining steps", "-", f"{s2s['pretrain']['steps']:,}"]],
+    }
+    bal = data["class_balance"]
+    t4 = {
+        "title": "Data and label quality",
+        "header": ["Item", "Value"],
+        "rows": [
+            ["Clauses labelled by the teacher LLM", f"{data['n_labelled']:,}"],
+            ["Class balance", ", ".join(f"{k} {bal[k]}" for k in LABELS)],
+            ["Teacher vs hand labels (50-row stratified spot check)", f"{agree}/{n_chk} = {agree / n_chk:.0%}"],
+            ["Agreement by teacher label", ", ".join(f"{k} {a}/{n}" for k, (a, n) in per_chk.items())],
+            ["Human-written simplification pairs (Manor and Li 2019)", str(pairs["plain_english_pairs"])],
+            ["Synthetic simplification pairs kept", str(pairs["synthetic_kept"])],
+            ["Synthetic pairs dropped by validation", ", ".join(f"{k} {v}" for k, v in pairs["synthetic_dropped"].items())],
+        ],
+    }
+    return [t1, t2, t3, t4]
+
+
+def to_markdown(tables: list[dict]) -> str:
+    out = ["# Phase 1 summary", "", "Generated by `python -m phase1_transformers.summarize` from the files in `results/phase1/`.", ""]
+    for t in tables:
+        out += [f"## {t['title']}", "", "| " + " | ".join(t["header"]) + " |", "|" + "---|" * len(t["header"])]
+        out += ["| " + " | ".join(r) + " |" for r in t["rows"]] + [""]
+    return "\n".join(out)
+
+
+def _tex(s: str) -> str:
+    for a, b in (("&", r"\&"), ("%", r"\%"), ("_", r"\_"), ("#", r"\#")):
+        s = s.replace(a, b)
+    return s
+
+
+def to_latex(tables: list[dict]) -> str:
+    out = ["% Generated by phase1_transformers.summarize; requires booktabs"]
+    for t in tables:
+        cols = "l" * len(t["header"])
+        out += [r"\begin{table}[t]", r"\centering", r"\small", rf"\caption{{{_tex(t['title'])}}}",
+                rf"\begin{{tabular}}{{{cols}}}", r"\toprule",
+                " & ".join(_tex(h) for h in t["header"]) + r" \\", r"\midrule"]
+        out += [" & ".join(_tex(c) for c in r) + r" \\" for r in t["rows"]]
+        out += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    return "\n".join(out)
+
+
+def main() -> None:
+    res = REPO_ROOT / "results" / "phase1"
+    tables = build_tables(res)
+    out = res / "tables"
+    out.mkdir(exist_ok=True)
+    (out / "phase1_summary.md").write_text(to_markdown(tables), encoding="utf-8")
+    (out / "phase1_summary.tex").write_text(to_latex(tables), encoding="utf-8")
+    print(to_markdown(tables))
+
+
+if __name__ == "__main__":
+    main()

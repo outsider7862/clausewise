@@ -1,0 +1,19 @@
+{
+  "config": {
+    "batch": 8,
+    "n_synthetic": 1500,
+    "smoke": false
+  },
+  "timestamp": "2026-11-23T10:07:25",
+  "result": {
+    "teacher_model": "openai/gpt-oss-120b",
+    "teacher_provider": "groq",
+    "plain_english_pairs": 432,
+    "synthetic_kept": 1463,
+    "synthetic_dropped": {
+      "length_ratio": 35,
+      "copies_source": 2
+    },
+    "failed_batches": 0
+  }
+}

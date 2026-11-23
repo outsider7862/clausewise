@@ -1,0 +1,95 @@
+{
+  "config": {
+    "model": {
+      "vocab_size": 8000,
+      "d_model": 192,
+      "n_heads": 4,
+      "n_layers": 3,
+      "d_ff": 768,
+      "max_len": 192,
+      "dropout": 0.1,
+      "pad_id": 0,
+      "n_classes": 5
+    },
+    "train": {
+      "epochs": 15,
+      "lr": 0.0005,
+      "weight_decay": 0.01,
+      "warmup_frac": 0.05,
+      "min_lr_frac": 0.1,
+      "grad_clip": 1.0,
+      "log_every": 20,
+      "eval_every": 200,
+      "max_steps": null,
+      "seed": 42
+    },
+    "data": "real"
+  },
+  "timestamp": "2026-11-22T16:37:53",
+  "result": {
+    "n_test": 397,
+    "accuracy": 0.7657430730478589,
+    "macro_f1": 0.533868818896698,
+    "per_class_f1": {
+      "Refund": 0.6825396825396826,
+      "Privacy": 0.7939698492462312,
+      "Warranty": 0.0,
+      "Liability": 0.38461538461538464,
+      "Other": 0.8082191780821918
+    },
+    "class_counts_train": {
+      "Refund": 336,
+      "Privacy": 676,
+      "Warranty": 56,
+      "Liability": 125,
+      "Other": 1592
+    },
+    "confusion_matrix": [
+      [
+        43,
+        1,
+        0,
+        0,
+        10
+      ],
+      [
+        1,
+        79,
+        0,
+        2,
+        13
+      ],
+      [
+        2,
+        1,
+        0,
+        0,
+        2
+      ],
+      [
+        1,
+        1,
+        0,
+        5,
+        3
+      ],
+      [
+        25,
+        22,
+        0,
+        9,
+        177
+      ]
+    ],
+    "labels": [
+      "Refund",
+      "Privacy",
+      "Warranty",
+      "Liability",
+      "Other"
+    ],
+    "params": 2871941,
+    "best_val_loss": 0.7605053025981636,
+    "wall_time_s": 28.726972341537476
+  }
+}

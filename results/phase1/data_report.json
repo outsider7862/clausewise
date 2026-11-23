@@ -1,0 +1,33 @@
+{
+  "config": {
+    "batch": 20,
+    "max_rows": 1500,
+    "relabel": [
+      "Liability",
+      "Warranty"
+    ],
+    "prompt_version": 2,
+    "smoke": false
+  },
+  "timestamp": "2026-11-22T16:06:03",
+  "result": {
+    "teacher_model": "openai/gpt-oss-20b",
+    "label_sources": {
+      "openai/gpt-oss-120b": 1598,
+      "openai/gpt-oss-120b|v2": 40,
+      "openai/gpt-oss-20b|v2": 467,
+      "openai/gpt-oss-20b": 1895
+    },
+    "n_labelled": 4000,
+    "class_balance": {
+      "Other": 2325,
+      "Privacy": 914,
+      "Refund": 509,
+      "Warranty": 74,
+      "Liability": 178
+    },
+    "failed_batches": 0,
+    "public_liability_rows": 26,
+    "teacher_agrees_on_public_liability": 0.7692307692307693
+  }
+}

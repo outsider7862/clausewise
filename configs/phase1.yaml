@@ -31,7 +31,7 @@ seq2seq:
   label_smoothing: 0.1
   no_repeat_ngram: 3      # decoding only
   pretrain:               # BART-style denoising on the clause pool (train split) before fine-tuning on the pairs
-    epochs: 15              # run 1 used 8 and was still improving at the cap (val 4.05 -> 4.03); patience ends it earlier if it plateaus
+    epochs: 8               # the reported run (val 4.05 -> 4.03, still creeping down at the cap). A longer cap was not tried.
     lr: 0.0005
     patience: 3
     finetune_lr: 0.0003

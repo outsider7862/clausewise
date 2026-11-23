@@ -135,3 +135,36 @@ def test_denoise_dataset_targets_are_clean_and_sources_are_corrupted():
     a = DenoiseDataset(texts, TOK, 48, seed=3, static=True)
     b = DenoiseDataset(texts, TOK, 48, seed=3, static=True)
     assert a.cache == b.cache and a[0] == a[0]  # static noise is fixed across reads and reproducible from the seed
+
+
+def test_summary_tables_are_built_from_result_files(tmp_path):
+    import json
+    from phase1_transformers.summarize import build_tables, label_agreement, to_latex, to_markdown
+    labs = ["Refund", "Privacy", "Warranty", "Liability", "Other"]
+
+    def put(rel, result):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"config": {}, "result": result}), encoding="utf-8")
+
+    cls = {"n_test": 10, "accuracy": 0.7, "macro_f1": 0.5, "params": 5, "per_class_f1": {l: 0.5 for l in labs},
+           "class_counts_train": {l: 3 for l in labs}, "test_support": {l: 2 for l in labs},
+           "accuracy_ci95": [0.5, 0.9], "macro_f1_ci95": [0.4, 0.6]}
+    put("encoder/metrics.json", cls)
+    put("encoder_run1_baseline/metrics.json", {**cls, "n_test": 12})
+    put("decoder/metrics.json", {"test_perplexity": 50.0, "uniform_baseline_perplexity": 8000, "params": 7})
+    s2s = {"test_loss": 4.0, "test_perplexity": 54.6, "rouge_l_f1_vs_reference": 0.2, "rouge_l_f1_output_vs_source": 0.3,
+           "rouge_l_f1_copy_baseline": 0.4, "finetune_best_val_loss": 4.5, "params": 9,
+           "pretrain": {"enabled": True, "n_examples": 100, "steps": 50}}
+    put("seq2seq/metrics.json", s2s)
+    put("seq2seq_no_pretrain/metrics.json", {**s2s, "pretrain": {"enabled": False, "n_examples": 0, "steps": 0}})
+    put("data_report.json", {"n_labelled": 20, "class_balance": {l: 4 for l in labs}})
+    put("pairs_report.json", {"plain_english_pairs": 3, "synthetic_kept": 4, "synthetic_dropped": {"length_ratio": 1}})
+    (tmp_path / "label_spotcheck_filled.csv").write_text(
+        "id,text,teacher_label,label_source,my_label\n" + "\n".join(f"{i},t,Refund,m,{'Refund' if i < 3 else 'Other'}" for i in range(4)),
+        encoding="utf-8")
+    assert label_agreement(tmp_path / "label_spotcheck_filled.csv")[:2] == (3, 4)
+    tables = build_tables(tmp_path)
+    md, tex = to_markdown(tables), to_latex(tables)
+    assert "75%" in md and "n=12" in md and "50.0" in md  # numbers come from the files
+    assert r"\begin{tabular}" in tex and r"\%" in tex  # LaTeX escaping works

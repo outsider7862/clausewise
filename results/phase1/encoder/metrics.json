@@ -1,0 +1,119 @@
+{
+  "config": {
+    "model": {
+      "vocab_size": 8000,
+      "d_model": 192,
+      "n_heads": 4,
+      "n_layers": 3,
+      "d_ff": 768,
+      "max_len": 192,
+      "dropout": 0.2,
+      "pad_id": 0,
+      "n_classes": 5
+    },
+    "train": {
+      "epochs": 10,
+      "lr": 0.0005,
+      "weight_decay": 0.01,
+      "warmup_frac": 0.05,
+      "min_lr_frac": 0.1,
+      "grad_clip": 1.0,
+      "log_every": 20,
+      "eval_every": 200,
+      "max_steps": null,
+      "patience": 4,
+      "seed": 42
+    },
+    "data": "real",
+    "label_smoothing": 0.1,
+    "class_weights": {
+      "Refund": 1.4354947805404663,
+      "Privacy": 1.084612250328064,
+      "Warranty": 3.3721964359283447,
+      "Liability": 2.3520591259002686,
+      "Other": 0.66974276304245
+    }
+  },
+  "timestamp": "2026-11-23T10:09:57",
+  "result": {
+    "n_test": 383,
+    "test_support": {
+      "Refund": 50,
+      "Privacy": 94,
+      "Warranty": 5,
+      "Liability": 10,
+      "Other": 224
+    },
+    "accuracy": 0.7545691906005222,
+    "accuracy_ci95": [
+      0.7075718015665796,
+      0.7964099216710182
+    ],
+    "macro_f1": 0.6193811537820747,
+    "macro_f1_ci95": [
+      0.5475279875051815,
+      0.6816593764811052
+    ],
+    "per_class_f1": {
+      "Refund": 0.7226890756302521,
+      "Privacy": 0.7319587628865979,
+      "Warranty": 0.1111111111111111,
+      "Liability": 0.7272727272727273,
+      "Other": 0.8038740920096852
+    },
+    "class_counts_train": {
+      "Refund": 298,
+      "Privacy": 522,
+      "Warranty": 54,
+      "Liability": 111,
+      "Other": 1369
+    },
+    "confusion_matrix": [
+      [
+        43,
+        1,
+        0,
+        0,
+        6
+      ],
+      [
+        0,
+        71,
+        9,
+        0,
+        14
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        0,
+        1,
+        0,
+        8,
+        1
+      ],
+      [
+        25,
+        26,
+        3,
+        4,
+        166
+      ]
+    ],
+    "labels": [
+      "Refund",
+      "Privacy",
+      "Warranty",
+      "Liability",
+      "Other"
+    ],
+    "params": 2871941,
+    "best_val_loss": 1.1069357203039931,
+    "wall_time_s": 14.32323408126831
+  }
+}
