@@ -51,10 +51,10 @@ def lm_sanity(model: DecoderLM, tok: BPETokenizer, device, seed: int = 0) -> str
 
 
 @torch.no_grad()
-def seq2seq_sanity(model: Seq2Seq, tok: BPETokenizer, device, extra: list[tuple[str, str]] = ()) -> str:
+def seq2seq_sanity(model: Seq2Seq, tok: BPETokenizer, device, extra: list[tuple[str, str]] = (), no_repeat_ngram: int = 0) -> str:
     lines = ["# Seq2Seq sanity checks (legal clause -> plain English, greedy)", ""]
     for text, ref in [(t, None) for t in S2S_PROBES] + list(extra):
         src = torch.tensor([tok.encode(text)[: model.c.max_len]], device=device)
-        out = tok.decode(model.greedy_decode(src, tok.bos_id, tok.eos_id, max_len=model.c.max_len)[0])
+        out = tok.decode(model.greedy_decode(src, tok.bos_id, tok.eos_id, max_len=model.c.max_len, no_repeat_ngram=no_repeat_ngram)[0])
         lines += [f"**Clause:** {text}  ", f"**Model:** {out}  "] + ([f"**Reference:** {ref}  "] if ref else []) + [""]
     return "\n".join(lines)

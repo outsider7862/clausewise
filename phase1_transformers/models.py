@@ -153,7 +153,9 @@ class Seq2Seq(nn.Module):
         return self.decode(tgt_in, memory, src_mask)
 
     @torch.no_grad()
-    def greedy_decode(self, src: torch.Tensor, bos_id: int, eos_id: int, max_len: int = 96) -> list[list[int]]:
+    def greedy_decode(self, src: torch.Tensor, bos_id: int, eos_id: int, max_len: int = 96, no_repeat_ngram: int = 0) -> list[list[int]]:
+        """Greedy decoding. `no_repeat_ngram=n` (n>1) forbids any token that would repeat an n-gram already in the
+        output, which stops the loops greedy decoding falls into ("... on the item ... on the item")."""
         was_training = self.training
         self.eval()
         memory, src_mask = self.encode(src)
@@ -161,7 +163,10 @@ class Seq2Seq(nn.Module):
         ys = torch.full((B, 1), bos_id, dtype=torch.long, device=src.device)
         done = torch.zeros(B, dtype=torch.bool, device=src.device)
         for _ in range(max_len):
-            nxt = self.decode(ys, memory, src_mask)[:, -1].argmax(-1)  # (B,)
+            logits = self.decode(ys, memory, src_mask)[:, -1]  # (B, V)
+            if no_repeat_ngram > 1:
+                logits = _ban_repeated_ngrams(logits, ys, no_repeat_ngram)
+            nxt = logits.argmax(-1)  # (B,)
             nxt = nxt.masked_fill(done, self.c.pad_id)
             ys = torch.cat([ys, nxt[:, None]], dim=1)
             done |= nxt == eos_id
@@ -174,6 +179,20 @@ class Seq2Seq(nn.Module):
                 row = row[: row.index(eos_id)]
             out.append([t for t in row if t != self.c.pad_id])
         return out
+
+
+def _ban_repeated_ngrams(logits: torch.Tensor, ys: torch.Tensor, n: int) -> torch.Tensor:
+    """For each row, push down the logit of every token that would complete an n-gram already present in ys.
+    logits (B, V), ys (B, t) generated so far (incl. BOS). Match the last n-1 tokens against every earlier window."""
+    neg = torch.finfo(logits.dtype).min
+    for b, seq in enumerate(ys.tolist()):
+        if len(seq) < n:
+            continue
+        prefix = seq[-(n - 1):]
+        for i in range(len(seq) - n + 1):
+            if seq[i : i + n - 1] == prefix:
+                logits[b, seq[i + n - 1]] = neg
+    return logits
 
 
 def count_parameters(m: nn.Module) -> int:

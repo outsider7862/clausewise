@@ -202,3 +202,17 @@ def test_decoder_generate_runs():
     m = DecoderLM(CFG)
     out = m.generate([2, 7, 8], max_new_tokens=5, temperature=0.8, top_k=10)
     assert len(out) == 8
+
+
+def test_no_repeat_ngram_removes_repeated_bigrams_in_greedy_decode():
+    torch.manual_seed(0)
+    c = ModelConfig(vocab_size=30, d_model=16, n_heads=2, n_layers=1, d_ff=32, max_len=24, dropout=0.0)
+    m = Seq2Seq(c)
+    src = torch.randint(5, 30, (6, 7))
+    def has_repeat(seq, n):
+        grams = [tuple(seq[i:i + n]) for i in range(len(seq) - n + 1)]
+        return len(grams) != len(set(grams))
+    plain = m.greedy_decode(src, 2, 3, max_len=20)
+    guarded = m.greedy_decode(src, 2, 3, max_len=20, no_repeat_ngram=2)
+    assert any(has_repeat(s, 2) for s in plain)  # an untrained greedy decoder loops
+    assert not any(has_repeat(s, 2) for s in guarded)

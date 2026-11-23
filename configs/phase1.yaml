@@ -23,9 +23,13 @@ decoder:
   batch_size: 32
   lr: 0.0006
 seq2seq:
-  epochs: 25
+  epochs: 30
   batch_size: 32
   lr: 0.0005
+  dropout: 0.2            # run 1 (dropout 0.1, 25 epochs, no early stopping, ~1.9k pairs) produced loops and invented content
+  patience: 5
+  label_smoothing: 0.1
+  no_repeat_ngram: 3      # decoding only
 train:
   weight_decay: 0.01
   warmup_frac: 0.05
