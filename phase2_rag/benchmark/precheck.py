@@ -97,7 +97,11 @@ def main() -> None:
             try:
                 judge = json.loads(client.complete(prompt, SYSTEM, json_mode=True, temperature=0.0).text)
             except (ValueError, KeyError):
-                out.append(dict(it, auto_check="suspect", auto_note="judge reply was not usable"))
+                judge = None
+            if isinstance(judge, list) and len(judge) == 1:  # some models wrap the object in a list
+                judge = judge[0]
+            if not isinstance(judge, dict):
+                out.append(dict(it, auto_check="suspect", auto_note="judge reply was not usable", auto_check_model=client.model))
                 continue
             out.append(dict(precheck_item(it, sec, judge), auto_check_model=client.model))
         (OUT / f"{split}.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in out) + "\n", encoding="utf-8")

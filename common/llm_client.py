@@ -165,10 +165,13 @@ class LLMClient:
             yield item, self.complete(build_prompt(item), system, json_mode, temperature)
 
     def _call(self, prompt: str, system: str | None, json_mode: bool, temperature: float) -> str:
-        if self.provider == "groq":
-            return self._call_groq(prompt, system, json_mode, temperature)
-        if self.provider == "gemini":
-            return self._call_gemini(prompt, system, json_mode, temperature)
+        try:
+            if self.provider == "groq":
+                return self._call_groq(prompt, system, json_mode, temperature)
+            if self.provider == "gemini":
+                return self._call_gemini(prompt, system, json_mode, temperature)
+        except (requests.Timeout, requests.ConnectionError) as e:  # slow "thinking" replies and dropped connections are transient
+            raise _Retryable(f"{type(e).__name__}") from e
         raise ValueError(f"unknown provider {self.provider}")
 
     def _call_groq(self, prompt, system, json_mode, temperature) -> str:
