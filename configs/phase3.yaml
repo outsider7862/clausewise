@@ -1,0 +1,37 @@
+# Phase 3 (QLoRA) settings. The generator prompt lives in phase2_rag/prompts.py and is shared with Phase 2.
+dataset:
+  target_total: 600
+  mix:                       # share of the final dataset per category
+    eligibility: 0.40        # Yes / No / Conditional, balanced
+    informational: 0.20      # NotApplicable
+    insufficient: 0.15       # InsufficientEvidence (contexts that do not answer the question)
+    multi_exception: 0.10    # answer needs two excerpts and states an exception
+    hard_negative: 0.15      # a near-miss policy from another company sits in the context
+  insufficient_off_topic: 0.2   # share of the insufficient category that is off-topic rather than in-domain
+  oversample: 1.35           # attempts per target example, to absorb validation drops
+  strategy: structure        # chunking strategy the contexts come from (same as inference)
+  k: 4                       # contexts per example (same as inference)
+  mode: hybrid
+  leakage_cosine: 0.85       # drop a question this similar to any benchmark question
+  dedup_cosine: 0.93         # drop near-duplicate questions inside the dataset
+  min_supported: 0.85        # judge: minimum share of claims supported by the cited excerpts
+  max_seq_len: 2048
+  max_per_doc: 40
+  val_fraction: 0.10
+  seed: 0
+training:
+  model_id: Qwen/Qwen2.5-1.5B-Instruct
+  quant: {type: nf4, double_quant: true, compute_dtype: float16}   # a T4 has no bf16
+  lora: {r: 16, alpha: 32, dropout: 0.05, target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
+  lr: 2.0e-4
+  schedule: cosine
+  warmup_ratio: 0.03
+  epochs: 3
+  batch_size: 1
+  grad_accum: 16             # effective batch 16
+  max_seq_len: 2048
+  weight_decay: 0.0
+  grad_clip: 1.0
+  gradient_checkpointing: true
+  save_every_steps: 10
+  seed: 0

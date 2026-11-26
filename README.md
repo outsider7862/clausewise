@@ -14,7 +14,7 @@ Compliance Assistant. Author: Akram Khan.
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
 | Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Built and evaluated for the base model on a hand-verified benchmark (results below) |
-| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Not started |
+| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Code written and tested on CPU; dataset, training and ablation not run yet |
 | Evaluation benchmark (45 test and 15 dev questions) | Not started |
 | Gradio app, claim-level citation verification | Not started |
 
@@ -250,7 +250,30 @@ were overloaded or out of free-tier quota during the run; a stronger judge could
 
 ## Phase 3: QLoRA fine-tuning
 
-TBD. Dataset, LoRA configuration and the Base vs LoRA ablation will be written here once they exist.
+**Status: code written and smoke-tested on CPU. The dataset has not been built, nothing has been trained and no result exists yet, so every number here is `TBD`.**
+
+**What it targets.** The Phase 2 error analysis showed the base model never says No, Conditional or NotApplicable, refuses with the
+evidence in its context, and copies the square brackets of `[chunk_id]` into its citations. The adapter is trained on the
+same prompt (`phase2_rag/prompts.py`) with targets that show the right verdict, the right citation format and the exception clauses.
+
+**Dataset** (`phase3_peft/build_dataset.py`, about 600 examples). Each example is a real inference-time prompt: the system prompt, four
+excerpts from the real Phase 2 retriever (the gold excerpt is forced in and its position shuffled) and the question. A teacher model
+writes the question and the target from the gold excerpt(s). Mix: 40% eligibility (balanced Yes / No / Conditional), 20% informational,
+15% insufficient evidence, 10% multi-excerpt with an exception, 15% hard negatives (a near-miss policy of another company is in the context).
+Every target is validated before it is kept: schema-valid, right verdict, cited ids all given, every condition and exception cited, the
+question names the company, and a second-family judge confirms the cited excerpts support the claims. The benchmark's gold sections are never
+used as sources, and any question with cosine similarity above 0.85 to a benchmark question is dropped. Drop counts per reason are written to
+`results/phase3/dataset_stats.json`. The 10% validation split is checked by hand (`phase3_peft/dataset/val_review.csv`).
+
+**Training** (`phase3_peft/train_qlora.py`). 4-bit NF4 with double quantization, fp16 compute (a T4 has no bf16), LoRA r=16, alpha=32,
+dropout 0.05 on all attention and MLP projections, learning rate 2e-4 with cosine decay, 3 epochs, effective batch 16, gradient checkpointing.
+The loss is computed on the assistant tokens only. It is an explicit training loop rather than a trainer class, so token-weighted gradient
+accumulation and exact resume after a disconnect do not depend on a library API.
+
+**Ablation** (`phase3_peft/ablation.py`). One model with the adapter loaded; the base condition runs through the same weights with the adapter
+switched off. Retrieval is computed once and cached (`results/retrieval_cache.jsonl`), and prompt, greedy decoding and tau are identical, so
+only the adapter differs. A paired bootstrap interval is reported for the accuracy and schema differences.
+
 
 ## Reproduce Phase 1 on Colab
 

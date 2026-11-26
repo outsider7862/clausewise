@@ -24,4 +24,4 @@ generation:
   max_new_tokens: 400
   max_context_chunks: 8
 guardrail:
-  tau: TBD                 # similarity threshold; tuned on the dev set only (never on test)
+  tau: 0.68                # chosen on the dev set only (results/phase2/tau_sweep_dev.json); never tuned on test
