@@ -1,26 +1,31 @@
-# DRAFT: unpinned. Versions get pinned once verified together on Colab (see M1/M2).
+# Versions marked == were verified together on Google Colab (Python 3.13.16, T4 GPU) on 2026-11-26: the Phase 1
+# and Phase 2 code ran end to end with them (tests, ingestion, indexing, retrieval, generation, scoring).
+# Phase 3 libraries are NOT pinned yet: they are pinned once the QLoRA run has been verified.
+
+# core
+# torch is preinstalled on Colab (2.14.1+cu130 at verification time); install the build that matches your CUDA elsewhere
 torch
-numpy
-pyyaml
-requests
-python-dotenv
-matplotlib
-pandas
-scikit-learn
+numpy==2.4.6
+pyyaml==6.0.3
+requests==2.32.4
+python-dotenv==1.2.4
+matplotlib==3.10.0
+pandas==2.2.3
+scikit-learn==1.6.1
 tqdm
 pytest
 
 # phase 2
-pymupdf
-beautifulsoup4
-lxml
-trafilatura
-sentence-transformers
-faiss-cpu
-rank-bm25
+pymupdf==2.2
+beautifulsoup4==4.13.5
+lxml==6.1.3
+sentence-transformers==5.7.0
+transformers==5.22.1
+tokenizers==0.23.3
+faiss-cpu==1.16.0
+rank-bm25==0.2.2
 
-# phase 3
-transformers
+# phase 3 (unpinned until verified)
 peft
 trl
 bitsandbytes
