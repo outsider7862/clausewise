@@ -60,3 +60,17 @@ def test_gold_sections_exist_in_the_ingested_corpus_when_it_is_available():
     ids = {json.loads(l)["section_id"] for p in sec_dir.glob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines() if l.strip()}
     missing = [(r["id"], s) for sp in ("test", "dev") for r in _load(sp) for s in r["gold_section_ids"] + ([r["trap_section_id"]] if r.get("trap_section_id") else []) if s not in ids]
     assert not missing, missing
+
+
+def test_corpus_check_flags_missing_and_changed_gold_sections():
+    from phase2_rag.benchmark.check_corpus import compare
+
+    review = [
+        {"id": "a", "gold_section_ids": "x/1", "gold_section_text": "Items may be returned  within 30 days."},
+        {"id": "b", "gold_section_ids": "x/2", "gold_section_text": "Original text of section two."},
+        {"id": "c", "gold_section_ids": "x/3", "gold_section_text": "Anything"},
+        {"id": "d", "gold_section_ids": "", "gold_section_text": ""},  # refusal question: skipped
+    ]
+    sections = {"x/1": "items may be returned within 30 days.", "x/2": "A different regional version of section two."}
+    res = compare(review, sections)
+    assert [r["id"] for r in res["ok"]] == ["a"] and [r["id"] for r in res["changed"]] == ["b"] and [r["id"] for r in res["missing"]] == ["c"]
