@@ -2,7 +2,7 @@
   "config": {
     "n_documents": 29
   },
-  "timestamp": "2026-11-23T16:05:42",
+  "timestamp": "2026-11-26T14:51:54",
   "result": {
     "documents": {
       "daraz-returns": {
@@ -450,7 +450,7 @@
       },
       "netflix-terms": {
         "file": "netflix-terms.html",
-        "source_dir": "raw",
+        "source_dir": "manual",
         "format": "html",
         "blocks": 58,
         "sections": 34,
@@ -476,12 +476,12 @@
         "file": "netflix-privacy.html",
         "source_dir": "raw",
         "format": "html",
-        "blocks": 181,
-        "sections": 32,
-        "words": 7797,
-        "mean_words_per_section": 243.7,
+        "blocks": 192,
+        "sections": 34,
+        "words": 8435,
+        "mean_words_per_section": 248.1,
         "max_section_words": 819,
-        "headings_detected": 34,
+        "headings_detected": 37,
         "inline_headings": 0,
         "promoted_title_lines": 0,
         "dropped": {

@@ -13,7 +13,7 @@ Compliance Assistant. Author: Akram Khan.
 | Part | State |
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
-| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Pipeline built; 60-question benchmark hand-verified; evaluation not run yet |
+| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Built and evaluated for the base model on a hand-verified benchmark (results below) |
 | Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Not started |
 | Evaluation benchmark (45 test and 15 dev questions) | Not started |
 | Gradio app, claim-level citation verification | Not started |
@@ -134,15 +134,15 @@ if many synthetic targets stay close to the source wording (this was not measure
 
 ## Phase 2: RAG with guardrails
 
-The pipeline is built and tested on CPU, and the benchmark has been hand-verified. **No evaluation numbers
-exist yet**: the retrieval ablation, threshold sweep and base-model evaluation have not been run. Every result
-below is `TBD` until they are.
+The pipeline is built, tested, and evaluated for the **base model** (no fine-tuning) on a hand-verified
+benchmark. Phase 3 will add the LoRA adapter and compare against these numbers. Every figure below comes from a
+file in `results/phase2/`.
 
 **Corpus.** 29 consumer policy documents (returns, refunds, warranties, terms of service, privacy) from
 Pakistani and global companies, listed in `phase2_rag/corpus/sources.csv`. Five of the 34 candidate sources are
 excluded and recorded with a `status`: four could not be obtained, and one fetch (Dell) returned the shop home
-page instead of the warranty terms. Raw documents are not redistributed. Ingestion produced 1,121 sections and
-about 200,800 words (`results/phase2/parse_quality.json`, which also lists what page chrome was dropped per
+page instead of the warranty terms. Raw documents are not redistributed. Ingestion produced 1,123 sections and
+about 201,400 words (`results/phase2/parse_quality.json`, which also lists what page chrome was dropped per
 document). Most PDFs here are browser prints of web pages, so their page number is 1 and `section_id` is the
 reliable citation anchor.
 
@@ -165,21 +165,88 @@ reliable citation anchor.
 **Answer format** (`schema.py`): `eligibility` (Yes, No, Conditional, NotApplicable or InsufficientEvidence), `answer`,
 `conditions`, `exceptions` and `citations`, with inline citations such as `[daraz-returns_Chunk4]`.
 
-**Evaluation plan** (`evaluate.py`; nothing run yet). A 45-question test set (25 eligibility, 10 informational, 10
-should-refuse, including exception-clause and cross-company cases) and a separate 15-question dev set. Gold labels are
-at the section level, so changing the chunking never invalidates them. Metrics: section-level Recall@k and MRR across
-chunking and retrieval mode, JSON validity, schema compliance, eligibility accuracy with a confusion matrix, citation
-precision and recall, invented-id rate, exception recall and faithfulness (judged by a different model family from the
-data-generating teacher), ROUGE-L, refusal correctness and latency. Questions are drafted by a language model from
-corpus sections by a teacher model, screened by a second model family, and then **verified and corrected by hand**
-(`phase2_rag/benchmark/review.csv` records every correction and why); the evaluation refuses unverified rows.
+**Benchmark and metrics** (`evaluate.py`). A 45-question test set (25 eligibility, 10 informational, 10 should-refuse,
+including 7 exception-clause and 3 cross-company questions) and a separate 15-question dev set. Gold labels are at the
+section level, so changing the chunking never invalidates them. Questions were drafted by a teacher model from corpus
+sections, screened by a second model family, and then **verified and corrected by hand**
+(`phase2_rag/benchmark/review.csv` records every correction and why); the evaluation refuses unverified rows. Before the
+run, `check_corpus.py` confirmed that all 45 answerable questions' gold sections in the evaluated corpus match the text the
+author verified (`results/phase2/corpus_check.json`); an earlier mismatch (a regional variant of one page) was found and
+fixed that way.
 
-| Result | Value |
+### Retrieval ablation (35 answerable test questions, section-level)
+
+| Chunking | Mode | MRR | R@1 | R@3 | R@5 | R@8 |
+|---|---|---|---|---|---|---|
+| fixed 256 | dense | 0.623 | 0.514 | 0.743 | 0.743 | 0.757 |
+| fixed 256 | BM25 | 0.422 | 0.343 | 0.486 | 0.543 | 0.600 |
+| fixed 256 | hybrid | 0.578 | 0.514 | 0.629 | 0.686 | 0.714 |
+| fixed 512 | dense | 0.440 | 0.329 | 0.557 | 0.586 | 0.586 |
+| fixed 512 | BM25 | 0.374 | 0.286 | 0.443 | 0.529 | 0.557 |
+| fixed 512 | hybrid | 0.495 | 0.414 | 0.557 | 0.557 | 0.586 |
+| **structure-aware** | **dense** | **0.655** | **0.543** | **0.743** | **0.829** | **0.871** |
+| structure-aware | BM25 | 0.491 | 0.371 | 0.571 | 0.629 | 0.771 |
+| structure-aware | hybrid | 0.622 | 0.514 | 0.686 | 0.771 | 0.857 |
+
+Structure-aware chunking is best in every mode and 512-token chunks are worst. Dense retrieval beat hybrid here, and
+BM25 alone was weakest; the dense-vs-hybrid gap (0.03 MRR) is small for 35 questions and no confidence interval was
+computed, so it should not be read as a firm ranking. Source: `results/phase2/retrieval_ablation_test.md`.
+
+### Refusal threshold (tuned on the dev set only)
+
+The retrieval gate refuses without calling the model when the best cosine similarity is below tau. On the 15 dev
+questions the sweep chose **tau = 0.68**: refusal precision 1.00 and recall 0.80, with 0 of 10 answerable dev questions
+wrongly refused (`results/phase2/tau_sweep_dev.png`). The margin is thin: one answerable dev question scores 0.686. On the test
+set the gate refused 8 questions, 6 of them should-refuse and 2 answerable ones wrongly.
+
+### Base model + RAG (Qwen2.5-1.5B-Instruct, structure-aware chunks, hybrid retrieval, k=4, tau=0.68, no repair)
+
+| Metric | Value |
 |---|---|
-| Best chunking and retrieval mode (Recall@k, MRR) | TBD |
-| Chosen tau and refusal precision/recall on dev | TBD |
-| Base model JSON validity and schema compliance | TBD |
-| Base model eligibility accuracy and citation precision | TBD |
+| JSON validity (37 model calls) | 1.000 |
+| Schema compliance | 0.757 |
+| Eligibility accuracy, all 45 questions | 0.267 |
+| Eligibility accuracy, the 25 eligibility questions | 0.160 |
+| Citation precision / recall | 0.517 / 0.650 |
+| Invented-id rate (strict) | 0.324 |
+| Correct-refusal rate (10 should-refuse questions) | 0.800 |
+| False-refusal rate (35 answerable questions) | 0.429 |
+| Faithfulness (judge, 32 answers scored) | 0.594 |
+| Exception recall (judge, 11 questions scored) | 0.091 |
+| ROUGE-L vs gold answer (33 answers) | 0.265 |
+| Mean latency per question | 2.3 s |
+
+Faithfulness and exception recall were scored by `gemini-3.5-flash-lite`, a small judge chosen because larger Gemini models
+were overloaded or out of free-tier quota during the run; a stronger judge could score differently. Source:
+`results/phase2/base_test_metrics.json`.
+
+### Why the base model scores this way (`results/phase2/base_test_error_analysis.md`)
+
+- **It collapses to two behaviours.** On answerable questions it only ever answers Yes (20 times) or refuses (15 times);
+  it never says No, Conditional or NotApplicable. Of its 20 verdicts, 4 are correct, and it labels none of the 10
+  informational questions NotApplicable.
+- **Most false refusals are the model's own, and often with the evidence in front of it.** Of 15 false refusals, 13 are the
+  model's and 2 come from the gate. In 9 of the 15 the gold section was in the context it saw. Retrieval put the gold section in the top 4 for 26 of
+  the 35 answerable questions.
+- **The invented-citation rate is mostly a formatting artifact.** 12 of 37 cited ids fail strict matching, but 10 of those
+  exist once the square brackets the model copied from the prompt are removed; the real invented-id rate is 2 of 37 (5.4%).
+  All 9 schema failures are this same bracket problem, and each such answer is replaced by the fixed fallback.
+- **The retrieval gate cannot catch in-domain questions that the corpus does not cover.** The four should-refuse questions that
+  passed the gate score 0.70 to 0.73 similarity; the model refused two and answered "Yes" to "Can I pay for a Daraz order
+  with Bitcoin?" and one other.
+
+### Limitations (Phase 2)
+
+- The benchmark is small (45 test, 15 dev) and drafted by language models before hand verification; one test question
+  (t-004, a "Verizon phone") never names the company whose policy answers it. Differences between retrieval modes of a few
+  hundredths are within noise.
+- tau was tuned on 15 dev questions with a thin margin and did not transfer perfectly: it wrongly refused 2 answerable test
+  questions.
+- The judge is a small model; judged metrics cover 32 and 11 questions, not all 45.
+- The corpus is 29 documents. Four planned sources could not be obtained, and several PDFs are browser prints with one page,
+  so `section_id`, not page number, is the citation anchor.
+- Retrieval metrics count a chunk through its primary section; the more lenient "any overlapped section" mapping is
+  implemented but was not run.
 
 ## Phase 3: QLoRA fine-tuning
 

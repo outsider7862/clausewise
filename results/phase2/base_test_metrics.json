@@ -1,0 +1,334 @@
+{
+  "config": {
+    "records": "results/phase2/base_test.jsonl",
+    "judge_model": "gemini-3.5-flash-lite",
+    "unverified_allowed": false
+  },
+  "timestamp": "2026-11-26T15:14:18",
+  "result": {
+    "metrics": {
+      "n": 45,
+      "n_llm_calls": 37,
+      "n_gated": 8,
+      "json_validity": 1.0,
+      "schema_compliance": 0.7567567567567568,
+      "eligibility_accuracy": 0.26666666666666666,
+      "eligibility_accuracy_eligibility_only": 0.16,
+      "confusion_matrix": {
+        "Yes": {
+          "Yes": 4,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 2,
+          "Invalid": 0
+        },
+        "No": {
+          "Yes": 3,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 6,
+          "Invalid": 0
+        },
+        "Conditional": {
+          "Yes": 3,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 7,
+          "Invalid": 0
+        },
+        "NotApplicable": {
+          "Yes": 10,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 0,
+          "Invalid": 0
+        },
+        "InsufficientEvidence": {
+          "Yes": 2,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 8,
+          "Invalid": 0
+        }
+      },
+      "citation_precision": 0.5166666666666667,
+      "citation_recall": 0.65,
+      "invented_id_rate": 0.32432432432432434,
+      "correct_refusal_rate": 0.8,
+      "false_refusal_rate": 0.42857142857142855,
+      "latency_s_mean": 2.3338857173919676,
+      "latency_s_median": 2.2514281272888184,
+      "faithfulness": 0.59375,
+      "n_faithfulness_scored": 32,
+      "exception_recall": 0.09090909090909091,
+      "n_exception_recall_scored": 11,
+      "text_similarity": {
+        "rouge_l": 0.26521644938419303,
+        "bertscore_f1": null,
+        "n": 33
+      }
+    },
+    "error_buckets": {
+      "false_refusal": [
+        "t-001",
+        "t-003",
+        "t-004",
+        "t-006",
+        "t-007",
+        "t-008",
+        "t-009",
+        "t-010",
+        "t-011",
+        "t-013",
+        "t-014",
+        "t-015",
+        "t-016",
+        "t-017",
+        "t-025"
+      ],
+      "invented_citation": [
+        "t-002",
+        "t-005",
+        "t-018",
+        "t-022",
+        "t-023",
+        "t-024",
+        "t-026",
+        "t-030",
+        "t-039"
+      ],
+      "parse_or_schema_failure": [
+        "t-002",
+        "t-005",
+        "t-018",
+        "t-022",
+        "t-023",
+        "t-024",
+        "t-026",
+        "t-030",
+        "t-039"
+      ],
+      "missed_exception": [
+        "t-004",
+        "t-006",
+        "t-015",
+        "t-017",
+        "t-018",
+        "t-019",
+        "t-020",
+        "t-021",
+        "t-022",
+        "t-023"
+      ],
+      "wrong_eligibility": [
+        "t-005",
+        "t-012",
+        "t-018",
+        "t-020",
+        "t-021",
+        "t-022",
+        "t-026",
+        "t-027",
+        "t-028",
+        "t-029",
+        "t-030",
+        "t-031",
+        "t-032",
+        "t-033",
+        "t-034",
+        "t-035"
+      ],
+      "answered_unanswerable": [
+        "t-036",
+        "t-039"
+      ]
+    },
+    "judge_per_question": {
+      "t-001": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-002": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-003": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-004": {
+        "faithfulness": 0.0,
+        "exception_recall": 0.0
+      },
+      "t-005": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-006": {
+        "faithfulness": 1.0,
+        "exception_recall": 0.0
+      },
+      "t-007": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-008": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-009": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-010": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-011": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-012": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-013": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-014": {
+        "faithfulness": 1.0,
+        "exception_recall": 1.0
+      },
+      "t-015": {
+        "faithfulness": 0.0,
+        "exception_recall": 0.0
+      },
+      "t-016": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-017": {
+        "faithfulness": 0.0,
+        "exception_recall": 0.0
+      },
+      "t-018": {
+        "faithfulness": 0.5,
+        "exception_recall": 0.0
+      },
+      "t-019": {
+        "faithfulness": 0.0,
+        "exception_recall": 0.0
+      },
+      "t-020": {
+        "faithfulness": 0.0,
+        "exception_recall": 0.0
+      },
+      "t-021": {
+        "faithfulness": 1.0,
+        "exception_recall": 0.0
+      },
+      "t-022": {
+        "faithfulness": 1.0,
+        "exception_recall": 0.0
+      },
+      "t-023": {
+        "faithfulness": 1.0,
+        "exception_recall": 0.0
+      },
+      "t-024": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-025": {
+        "faithfulness": 0.0,
+        "exception_recall": null
+      },
+      "t-026": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-027": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-028": {
+        "faithfulness": 0.5,
+        "exception_recall": null
+      },
+      "t-029": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-030": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-031": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-032": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-033": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-034": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-035": {
+        "faithfulness": 1.0,
+        "exception_recall": null
+      },
+      "t-036": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-037": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-038": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-039": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-040": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-041": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-042": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-043": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-044": {
+        "faithfulness": null,
+        "exception_recall": null
+      },
+      "t-045": {
+        "faithfulness": null,
+        "exception_recall": null
+      }
+    }
+  }
+}

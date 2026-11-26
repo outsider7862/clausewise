@@ -1,0 +1,193 @@
+{
+  "config": {
+    "n_sections": 1121,
+    "compared_prefix_chars": 400
+  },
+  "timestamp": "2026-11-26T14:52:38",
+  "result": {
+    "missing": [],
+    "changed": [],
+    "ok": [
+      {
+        "id": "t-001",
+        "section_id": "dropbox-terms/paid-accounts"
+      },
+      {
+        "id": "t-002",
+        "section_id": "apple-sales-refunds/digital-assistant-terms-of-use"
+      },
+      {
+        "id": "t-003",
+        "section_id": "adobe-terms/18.4"
+      },
+      {
+        "id": "t-004",
+        "section_id": "bestbuy-returns/return-and-exchange-periods"
+      },
+      {
+        "id": "t-005",
+        "section_id": "ebay-money-back/deciding-the-outcome-when-the-item-doesn-t-match-the-listing"
+      },
+      {
+        "id": "t-006",
+        "section_id": "daraz-returns/free-easy-returns-policy"
+      },
+      {
+        "id": "t-007",
+        "section_id": "daraz-refunds/what-are-the-different-types-of-refunds-offered-by-daraz"
+      },
+      {
+        "id": "t-008",
+        "section_id": "samsung-returns/reporting-damage-or-defects"
+      },
+      {
+        "id": "t-009",
+        "section_id": "microsoft-services-agreement/updates-to-the-services-or-software-and-changes-to-these-terms"
+      },
+      {
+        "id": "t-010",
+        "section_id": "apple-iphone-warranty/ii-mail-in-service"
+      },
+      {
+        "id": "t-011",
+        "section_id": "netflix-terms/6"
+      },
+      {
+        "id": "t-012",
+        "section_id": "careem-terms/introduction"
+      },
+      {
+        "id": "t-013",
+        "section_id": "amazon-conditions-of-use/license-and-access"
+      },
+      {
+        "id": "t-014",
+        "section_id": "walmart-returns/large-items"
+      },
+      {
+        "id": "t-015",
+        "section_id": "netflix-terms/1.3"
+      },
+      {
+        "id": "t-016",
+        "section_id": "microsoft-services-agreement/16"
+      },
+      {
+        "id": "t-017",
+        "section_id": "zoom-terms/12.9"
+      },
+      {
+        "id": "t-018",
+        "section_id": "uber-terms/2.a"
+      },
+      {
+        "id": "t-019",
+        "section_id": "amazon-returns/return-window"
+      },
+      {
+        "id": "t-020",
+        "section_id": "adobe-terms/5.3"
+      },
+      {
+        "id": "t-021",
+        "section_id": "samsung-returns/tv-monitor-and-home-entertainment-returns"
+      },
+      {
+        "id": "t-022",
+        "section_id": "steam-refunds/renewable-subscriptions"
+      },
+      {
+        "id": "t-023",
+        "section_id": "steam-refunds/abuse"
+      },
+      {
+        "id": "t-024",
+        "section_id": "samsung-returns/general-return-requirements"
+      },
+      {
+        "id": "t-025",
+        "section_id": "bestbuy-returns/questions-about-the-new-computer-you-purchased-from-best"
+      },
+      {
+        "id": "t-026",
+        "section_id": "spotify-privacy/1"
+      },
+      {
+        "id": "t-027",
+        "section_id": "daraz-privacy/7"
+      },
+      {
+        "id": "t-028",
+        "section_id": "foodpanda-pk-terms/18"
+      },
+      {
+        "id": "t-029",
+        "section_id": "foodpanda-pk-privacy/right-to-access"
+      },
+      {
+        "id": "t-030",
+        "section_id": "dropbox-terms/software"
+      },
+      {
+        "id": "t-031",
+        "section_id": "apple-privacy/updated-july-30-2025"
+      },
+      {
+        "id": "t-032",
+        "section_id": "netflix-privacy/the-categories-of-personal-information-we-collect-2"
+      },
+      {
+        "id": "t-033",
+        "section_id": "uber-terms/10-2"
+      },
+      {
+        "id": "t-034",
+        "section_id": "spotify-terms/third-party-applications-devices-and-open-source-software"
+      },
+      {
+        "id": "t-035",
+        "section_id": "careem-terms/introduction"
+      },
+      {
+        "id": "d-001",
+        "section_id": "spotify-terms/brand-accounts"
+      },
+      {
+        "id": "d-002",
+        "section_id": "careem-terms/8"
+      },
+      {
+        "id": "d-003",
+        "section_id": "dropbox-terms/discontinuation-of-services"
+      },
+      {
+        "id": "d-004",
+        "section_id": "microsoft-services-agreement/microsoft-family-features"
+      },
+      {
+        "id": "d-005",
+        "section_id": "adobe-terms/13"
+      },
+      {
+        "id": "d-006",
+        "section_id": "spotify-terms/dispute-resolution-and-arbitration"
+      },
+      {
+        "id": "d-007",
+        "section_id": "amazon-returns/amazon-return-policy"
+      },
+      {
+        "id": "d-008",
+        "section_id": "amazon-privacy/information-from-other-sources"
+      },
+      {
+        "id": "d-009",
+        "section_id": "amazon-conditions-of-use/pricing"
+      },
+      {
+        "id": "d-010",
+        "section_id": "spotify-terms/suspending-and-terminating-the-spotify-service"
+      }
+    ]
+  }
+}

@@ -112,3 +112,24 @@ def test_error_buckets_name_each_failure_with_example_ids():
     assert b["wrong_eligibility"] == ["t-1", "t-4"] and b["false_refusal"] == ["t-2"] and b["answered_unanswerable"] == ["t-3"]
     assert b["invented_citation"] == ["t-1"] and b["missed_exception"] == ["t-1"] and b["parse_or_schema_failure"] == ["t-4"]
     assert b["cross_document_conflation"] == ["t-4"]
+
+
+def test_error_analysis_separates_bracket_formatting_from_real_invented_ids_and_gate_from_model_refusals():
+    from phase2_rag.error_analysis import analyse
+
+    ret = [{"chunk_id": "acme_Chunk1", "section_id": "acme/1", "section_ids": ["acme/1"]}]
+    base = {"retrieved": ret, "max_dense_sim": 0.8, "schema_ok": True, "schema_problems": [], "degraded": False}
+    records = [
+        {**base, "id": "t-1", "gate_refused": False, "parsed": {"eligibility": "Yes"}, "cited": ["[acme_Chunk1]", "acme_Chunk9"], "invented": [],
+         "schema_ok": False, "schema_problems": ["malformed_citation_id"], "degraded": True},                      # bracket + one real invented id
+        {**base, "id": "t-2", "gate_refused": False, "parsed": {"eligibility": "InsufficientEvidence"}, "cited": []},   # model refusal, gold in context
+        {**base, "id": "t-3", "gate_refused": True, "parsed": None, "cited": [], "retrieved": []},                      # gate refusal, nothing retrieved
+        {**base, "id": "t-4", "gate_refused": False, "parsed": {"eligibility": "Yes"}, "cited": ["acme_Chunk1"]},       # answered an unanswerable question
+    ]
+    bench = [dict(BENCH[0], id="t-1"), dict(BENCH[0], id="t-2"), dict(BENCH[1], id="t-3", gold_section_ids=["acme/2"]), dict(BENCH[2], id="t-4")]
+    a = analyse(records, bench)
+    assert a["citations"]["cited_ids"] == 3 and a["citations"]["strict_invented"] == 2
+    assert a["citations"]["invented_that_are_only_bracket_formatting"] == 1 and a["citations"]["invented_after_removing_brackets"] == 1
+    assert a["false_refusals"] == {"total": 2, "by_gate": 1, "by_model": 1, "gold_section_in_context": 1, "gold_section_ids_wrongly_gated": ["t-3"]}
+    assert a["schema"]["failures"] == 1 and a["schema"]["problems"] == {"malformed_citation_id": 1} and a["schema"]["degraded_to_fallback"] == 1
+    assert a["gate"]["should_refuse_passed_gate"] == [{"id": "t-4", "max_dense_sim": 0.8, "model_verdict": "Yes"}]

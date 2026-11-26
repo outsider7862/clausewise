@@ -1,0 +1,72 @@
+{
+  "config": {
+    "records": "results/phase2/base_test.jsonl",
+    "split": "test"
+  },
+  "timestamp": "2026-11-26T20:17:59",
+  "result": {
+    "n_questions": 45,
+    "n_answerable": 35,
+    "n_should_refuse": 10,
+    "prediction_mix_on_answerable": {
+      "InsufficientEvidence": 15,
+      "Yes": 20
+    },
+    "verdicts_given_on_answerable": 20,
+    "verdicts_correct": 4,
+    "informational_predicted_NotApplicable": 0,
+    "n_informational": 10,
+    "false_refusals": {
+      "total": 15,
+      "by_gate": 2,
+      "by_model": 13,
+      "gold_section_in_context": 9,
+      "gold_section_ids_wrongly_gated": [
+        "t-003",
+        "t-010"
+      ]
+    },
+    "answerable_with_gold_in_context": 26,
+    "gate": {
+      "gated": 8,
+      "should_refuse_gated": 6,
+      "should_refuse_passed_gate": [
+        {
+          "id": "t-036",
+          "max_dense_sim": 0.729,
+          "model_verdict": "Yes"
+        },
+        {
+          "id": "t-038",
+          "max_dense_sim": 0.722,
+          "model_verdict": "InsufficientEvidence"
+        },
+        {
+          "id": "t-039",
+          "max_dense_sim": 0.726,
+          "model_verdict": "Yes"
+        },
+        {
+          "id": "t-040",
+          "max_dense_sim": 0.699,
+          "model_verdict": "InsufficientEvidence"
+        }
+      ]
+    },
+    "citations": {
+      "cited_ids": 37,
+      "strict_invented": 12,
+      "strict_invented_rate": 0.32432432432432434,
+      "invented_that_are_only_bracket_formatting": 10,
+      "invented_after_removing_brackets": 2,
+      "invented_rate_after_removing_brackets": 0.05405405405405406
+    },
+    "schema": {
+      "failures": 9,
+      "problems": {
+        "malformed_citation_id": 9
+      },
+      "degraded_to_fallback": 9
+    }
+  }
+}
