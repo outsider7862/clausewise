@@ -13,7 +13,7 @@ Compliance Assistant. Author: Akram Khan.
 | Part | State |
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
-| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Pipeline built; benchmark awaiting hand verification; no results yet |
+| Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Pipeline built; 60-question benchmark hand-verified; evaluation not run yet |
 | Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Not started |
 | Evaluation benchmark (45 test and 15 dev questions) | Not started |
 | Gradio app, claim-level citation verification | Not started |
@@ -134,9 +134,9 @@ if many synthetic targets stay close to the source wording (this was not measure
 
 ## Phase 2: RAG with guardrails
 
-The pipeline is built and tested on CPU. **No evaluation numbers exist yet**: the benchmark is drafted and
-waiting for hand verification, and the retrieval ablation, threshold sweep and base-model evaluation have not
-been run. Every result below is `TBD` until they are.
+The pipeline is built and tested on CPU, and the benchmark has been hand-verified. **No evaluation numbers
+exist yet**: the retrieval ablation, threshold sweep and base-model evaluation have not been run. Every result
+below is `TBD` until they are.
 
 **Corpus.** 29 consumer policy documents (returns, refunds, warranties, terms of service, privacy) from
 Pakistani and global companies, listed in `phase2_rag/corpus/sources.csv`. Five of the 34 candidate sources are
@@ -171,7 +171,8 @@ at the section level, so changing the chunking never invalidates them. Metrics: 
 chunking and retrieval mode, JSON validity, schema compliance, eligibility accuracy with a confusion matrix, citation
 precision and recall, invented-id rate, exception recall and faithfulness (judged by a different model family from the
 data-generating teacher), ROUGE-L, refusal correctness and latency. Questions are drafted by a language model from
-corpus sections and **verified by hand** before any final evaluation.
+corpus sections by a teacher model, screened by a second model family, and then **verified and corrected by hand**
+(`phase2_rag/benchmark/review.csv` records every correction and why); the evaluation refuses unverified rows.
 
 | Result | Value |
 |---|---|

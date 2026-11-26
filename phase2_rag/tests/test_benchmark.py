@@ -64,3 +64,19 @@ def test_spread_samples_across_documents_and_respects_the_per_document_cap():
     picked = spread(pool, 9, random.Random(0), used, max_per_doc=3)
     assert len(picked) == 9 and all(v <= 3 for v in used.values()) and len({p["doc_id"] for p in picked}) == 3
     assert len({p["section_id"] for p in picked}) == 9  # no section twice
+
+
+def test_a_correction_marked_no_counts_as_verified_after_correction_but_no_without_a_fix_does_not():
+    rows = [_item(id="a"), _item(id="b"), _item(id="c", tags=["cross_doc"], trap_section_id="other/1")]
+    review = {
+        "a": {"verified(yes/no)": "no", "fixed_eligibility": "No", "notes": "draft misread the section"},
+        "b": {"verified(yes/no)": "no"},
+        "c": {"verified(yes/no)": "yes", "fixed_gold_conditions": "first | second", "fixed_gold_exceptions": "NONE", "fixed_gold_section_ids": "x/1;x/2",
+              "fixed_tags": "NONE", "fixed_trap_section_id": "NONE"},
+    }
+    out, stats = apply_review(rows, review)
+    by = {r["id"]: r for r in out}
+    assert by["a"]["verified"] is True and by["a"]["gold_eligibility"] == "No" and by["b"]["verified"] is False
+    assert by["c"]["gold_conditions"] == ["first", "second"] and by["c"]["gold_exceptions"] == [] and by["c"]["gold_section_ids"] == ["x/1", "x/2"]
+    assert by["c"]["tags"] == [] and "trap_section_id" not in by["c"]
+    assert stats["verified"] == 2 and stats["unverified"] == 1
