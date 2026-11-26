@@ -347,7 +347,7 @@ def _cmd_score(args) -> None:
     judge = None
     judge_model = None
     if args.judge:
-        jc = LLMClient("judge")
+        jc = LLMClient("judge", model=args.judge_model)
         judge, judge_model = run_judge(records, bench, _load_retriever(args.strategy or "structure", args), jc), jc.model
     metrics = generation_metrics(records, bench, judge)
     metrics["text_similarity"] = text_similarity(records, bench, args.bertscore)
@@ -384,6 +384,7 @@ def main() -> None:
             p.add_argument("--k", type=int, default=None); p.add_argument("--mode", default=None)
         if name == "score":
             p.add_argument("--records", required=True); p.add_argument("--judge", action="store_true"); p.add_argument("--bertscore", action="store_true")
+            p.add_argument("--judge-model", default=None, help="override the judge model id (e.g. one with free-tier quota left)")
     args = ap.parse_args()
     {"retrieval": _cmd_retrieval, "tau": _cmd_tau, "generate": _cmd_generate, "score": _cmd_score}[args.cmd](args)
 
