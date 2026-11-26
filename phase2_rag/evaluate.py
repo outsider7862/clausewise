@@ -167,6 +167,7 @@ def generation_metrics(records: list[dict], bench: list[dict], judge: dict | Non
     for key, jk in (("faithfulness", "faithfulness"), ("exception_recall", "exception_recall")):
         vals = [j[jk] for j in judge.values() if j.get(jk) is not None]
         out[key] = mean(vals)
+        out[f"n_{key}_scored"] = len(vals) if judge else None  # how many questions the judge actually covered
     return out
 
 
@@ -200,6 +201,7 @@ def error_buckets(records: list[dict], bench: list[dict], judge: dict | None = N
 # ------------------------------------------------------------------------------------------------ judge (LLM-as-judge)
 def run_judge(records: list[dict], bench: list[dict], retriever, judge_client) -> dict:
     """Faithfulness (claims supported by the provided context) and exception recall, scored by the judge model."""
+    from common.llm_client import QuotaExhausted
     from phase2_rag.prompts import EXCEPTION_JUDGE, FAITHFULNESS_JUDGE, JUDGE_SYSTEM
 
     by_id = {b["id"]: b for b in bench}
@@ -223,8 +225,10 @@ def run_judge(records: list[dict], bench: list[dict], retriever, judge_client) -
                 cov = json.loads(judge_client.complete(EXCEPTION_JUDGE.format(gold=gold, system=text), JUDGE_SYSTEM, json_mode=True).text)["covered"]
                 if len(cov) == len(g["gold_exceptions"]):
                     res["exception_recall"] = sum(bool(x) for x in cov) / len(cov)
-        except (ValueError, KeyError, TypeError):
-            pass  # an unparseable judge reply leaves that metric empty for this question; the count of scored items is reported
+        except QuotaExhausted:
+            raise  # a real daily-quota stop must not be silently skipped
+        except (ValueError, KeyError, TypeError, RuntimeError):
+            pass  # an unparseable reply, or a call that kept failing after retries, leaves that metric empty for this question; the count of scored items is reported
         out[r["id"]] = res
     return out
 
