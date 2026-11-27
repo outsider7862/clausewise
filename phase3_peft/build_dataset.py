@@ -283,8 +283,7 @@ class MemoClient:
             raise QuotaExhausted(f"teacher kept failing: {e}") from e
         self.memo[key] = {"key": key, "text": resp.text, "model": self.client.model}
         with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(self.memo[key], ensure_ascii=False) + "
-")
+            f.write(json.dumps(self.memo[key], ensure_ascii=False) + "\n")
         self.last_model = self.client.model
         return resp
 
