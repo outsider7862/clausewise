@@ -10,7 +10,7 @@ judge:              # LLM-as-judge for evaluation (different family from the tea
   model: gemini-3-flash-preview   # from `python -m common.llm_client gemini`
   temperature: 0.0
 rate_limits:        # requests per minute; lower than the published limits on purpose
-  groq: 20
+  groq: 8
   gemini: 10
 max_retries: 6
 cache_dir: llm_cache   # relative to DATA_ROOT

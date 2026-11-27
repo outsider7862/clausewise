@@ -99,3 +99,27 @@ def test_apply_review_keeps_verified_and_applies_fixes(tmp_path):
 def test_company_named_accepts_first_word():
     assert bd.company_named("Does Foodpanda deliver?", "Foodpanda Pakistan")
     assert not bd.company_named("Does the shop deliver?", "Foodpanda Pakistan")
+
+
+def test_memo_client_replays_answers_across_models_and_stops_cleanly(tmp_path):
+    from common.llm_client import QuotaExhausted
+
+    class Fake:
+        def __init__(self, model, fail=False):
+            self.model, self.calls, self.fail = model, 0, fail
+
+        def complete(self, prompt, system=None, json_mode=False, temperature=None):
+            self.calls += 1
+            if self.fail:
+                raise RuntimeError("HTTP 429")
+            return SimpleNamespace(text=f"answer to {prompt}", cached=False)
+
+    path = tmp_path / "memo.jsonl"
+    a = bd.MemoClient(Fake("model-a"), path)
+    assert a.complete("p1").text == "answer to p1" and a.last_model == "model-a"
+    b_fake = Fake("model-b")
+    b = bd.MemoClient(b_fake, path)  # a new run with a second model
+    assert b.complete("p1").text == "answer to p1" and b.last_model == "model-a" and b_fake.calls == 0  # replayed, credited to the first model
+    assert b.complete("p2").text == "answer to p2" and b.last_model == "model-b" and b_fake.calls == 1
+    with pytest.raises(QuotaExhausted):
+        bd.MemoClient(Fake("model-c", fail=True), path).complete("p3")

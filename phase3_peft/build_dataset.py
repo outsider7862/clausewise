@@ -248,6 +248,47 @@ class StubLLM:
                                  "citations": cites}))
 
 
+class MemoClient:
+    """Model-agnostic memo in front of the teacher client.
+
+    The generation loop is deterministic, so a re-run asks the same prompts in the same order. The LLM client's own cache is keyed
+    by model, which would make a run with a SECOND model (another quota) start over. This memo is keyed by the prompt alone, so
+    whichever model answered first, later runs replay those answers for free and only call the model for prompts not yet answered.
+    `last_model` is the model behind the most recent answer (stored with it), so every example records its real teacher.
+    Repeated call failures (a quota or rate limit that backoff cannot fix) stop the run cleanly instead of crashing it."""
+
+    def __init__(self, client, path: Path):
+        import hashlib
+
+        self.client, self.path, self._hash = client, path, hashlib.sha256
+        self.memo: dict[str, dict] = {}
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    self.memo[r["key"]] = r
+        self.last_model = client.model
+        self.model = client.model
+
+    def complete(self, prompt: str, system: str | None = None, json_mode: bool = False, temperature: float | None = None):
+        key = self._hash(prompt.encode("utf-8")).hexdigest()
+        if key in self.memo:
+            self.last_model = self.memo[key]["model"]
+            return _Resp(self.memo[key]["text"])
+        try:
+            resp = self.client.complete(prompt, system, json_mode=json_mode, temperature=temperature)
+        except QuotaExhausted:
+            raise
+        except RuntimeError as e:  # retries exhausted on 429 / 5xx
+            raise QuotaExhausted(f"teacher kept failing: {e}") from e
+        self.memo[key] = {"key": key, "text": resp.text, "model": self.client.model}
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(self.memo[key], ensure_ascii=False) + "
+")
+        self.last_model = self.client.model
+        return resp
+
+
 # ------------------------------------------------------------------------------------------------ stage 1: generate
 def _held_out_sections() -> set[str]:
     from phase2_rag.benchmark.draft import OUT
@@ -331,7 +372,7 @@ def generate(client, chunks: list[Chunk], cfg: dict, smoke: bool = False) -> tup
                 prompt = ANSWER_PROMPT.format(context=_ctx(gold), task=task, company=s["company"], example_id=gold[0]["chunk_id"], value=target)
                 obj = _ask(client, prompt)
                 rec = {"category": cat, "target": target, "company": s["company"], "doc_id": s["doc_id"], "gold_chunk_ids": [g["chunk_id"] for g in gold],
-                       "teacher": obj, "teacher_model": client.model}
+                       "teacher": obj, "teacher_model": getattr(client, "last_model", client.model)}
                 if obj and obj.get("feasible"):
                     got += 1
                     records.append(rec)
@@ -359,7 +400,7 @@ def _gen_unanswered(client, pool, n, rng, used_docs, max_per_doc) -> list[dict]:
     for s in spread(pool, n, rng, used_docs, max_per_doc):
         obj = _ask(client, UNANSWERED_PROMPT.format(company=s["company"], ptype=s["policy_type"], path=s["section_path"], text=s["text"]))
         out.append({"category": "insufficient", "subtype": "in_domain", "target": "InsufficientEvidence", "company": s["company"], "doc_id": s["doc_id"],
-                    "gold_chunk_ids": [s["chunk_id"]], "teacher": obj if obj and obj.get("feasible") else {"feasible": False}, "teacher_model": client.model})
+                    "gold_chunk_ids": [s["chunk_id"]], "teacher": obj if obj and obj.get("feasible") else {"feasible": False}, "teacher_model": getattr(client, "last_model", client.model)})
     return out
 
 
@@ -372,7 +413,7 @@ def _gen_offtopic(client, n, rng) -> list[dict]:
         qs += [q for q in (obj or {}).get("questions", []) if isinstance(q, str)]
     rng.shuffle(qs)
     return [{"category": "insufficient", "subtype": "off_topic", "target": "InsufficientEvidence", "company": "", "doc_id": "", "gold_chunk_ids": [],
-             "teacher": {"feasible": True, "question": q}, "teacher_model": client.model} for q in qs[:n]]
+             "teacher": {"feasible": True, "question": q}, "teacher_model": getattr(client, "last_model", client.model)} for q in qs[:n]]
 
 
 # ------------------------------------------------------------------------------------------------ stage 2: assemble
@@ -582,14 +623,14 @@ def _cmd_generate(args) -> int:
     from common.llm_client import LLMClient
 
     cfg = load_cfg()
-    client = StubLLM() if args.smoke else LLMClient(args.role, model=args.model)
+    client = StubLLM() if args.smoke else MemoClient(LLMClient(args.role, model=args.model), phase3_dir(False) / "teacher_memo.jsonl")
     if args.smoke:
         cfg["dataset"].update(target_total=20, max_per_doc=10)
     chunks = _load_chunks(cfg, args.smoke)
     records, complete = generate(client, chunks, cfg, args.smoke)
     out = phase3_dir(args.smoke) / "generated.jsonl"
     _write_jsonl(out, records)
-    log.info("wrote %d generation records -> %s (complete=%s, teacher=%s)", len(records), out, complete, client.model)
+    log.info("wrote %d generation records -> %s (complete=%s, last teacher=%s, memo entries=%d)", len(records), out, complete, client.model, len(getattr(client, "memo", {})))
     if not complete:
         log.warning("Stopped early on the teacher's daily quota. Re-run the same command later (cached calls are free), or use --model with another model.")
         return 2
