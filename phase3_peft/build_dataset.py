@@ -87,8 +87,8 @@ If the excerpts cannot support this, return {{"feasible": false}}."""
 
 TASK_TEXT = {
     "eligibility": 'The correct "eligibility" value must be "{target}" ({meaning}). For "Conditional", the fact that decides the outcome must be missing from the question.',
-    "hard_negative": 'The correct "eligibility" value must be "{target}" ({meaning}). Name {company} clearly: another company has a similar policy, and a wrong answer would use that one.',
-    "multi_exception": 'The scenario must hinge on an exception or exclusion stated in the excerpts, and the answer must use both excerpts. The correct "eligibility" value must be "{target}" ({meaning}). "exceptions" must not be empty.',
+    "hard_negative": 'The correct "eligibility" value must be "{target}" ({meaning}). Name {company} clearly: another company has a similar policy, and a wrong answer would use that one. Every item in "conditions" and "exceptions" must end with its citation, for example "... [id]".',
+    "multi_exception": 'The scenario must hinge on an exception or exclusion stated in the excerpts, and the answer must use both excerpts. The correct "eligibility" value must be "{target}" ({meaning}). "exceptions" must not be empty. Every item in "conditions" and "exceptions" must end with its citation, for example "... [id]".',
     "informational": 'Ask an informational question (not a ruling on the user\'s own case) that the excerpts answer directly, for example "What data does X share with advertisers?". "eligibility" must be "NotApplicable"; "conditions" and "exceptions" may be empty.',
 }
 
