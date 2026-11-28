@@ -303,6 +303,8 @@ class MemoClient:
 
     def _probe(self, prompt: str, system, json_mode: bool, temperature):
         """An answer another model already gave, read from the LLM client's own disk cache (free). Returns (model, text) or None."""
+        if not self.probe_models:
+            return None
         temp = self.client.default_temperature if temperature is None else temperature
         own = self.client.model
         try:
