@@ -124,6 +124,8 @@ class LLMClient:
             self._cache[key] = text
             with self._cache_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"key": key, "model": self.model, "text": text}, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())  # the cache lives on a network mount (Drive): write each answer through so a lost session cannot lose quota
 
     # ------------------------------------------------------------------- calls
     def complete(
