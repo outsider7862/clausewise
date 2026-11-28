@@ -123,3 +123,25 @@ def test_memo_client_replays_answers_across_models_and_stops_cleanly(tmp_path):
     assert b.complete("p2").text == "answer to p2" and b.last_model == "model-b" and b_fake.calls == 1
     with pytest.raises(QuotaExhausted):
         bd.MemoClient(Fake("model-c", fail=True), path).complete("p3")
+
+
+def test_memo_client_reuses_answers_cached_under_another_model(tmp_path):
+    class Inner:
+        default_temperature = 0.3
+
+        def __init__(self):
+            self.model, self.calls, self._cache = "model-b", 0, {}
+
+        def _key(self, prompt, system, json_mode, temp):
+            return f"{self.model}|{prompt}|{json_mode}|{temp}"
+
+        def complete(self, *a, **k):
+            self.calls += 1
+            return SimpleNamespace(text="fresh", cached=False)
+
+    inner = Inner()
+    inner._cache["model-a|p1|True|0.4"] = "cached by a"
+    m = bd.MemoClient(inner, tmp_path / "memo.jsonl", probe_models=["model-a", "model-b"])
+    r = m.complete("p1", "sys", json_mode=True, temperature=0.4)
+    assert r.text == "cached by a" and inner.calls == 0 and m.last_model == "model-a" and inner.model == "model-b"  # the client's own model is restored
+    assert bd.MemoClient(inner, tmp_path / "memo.jsonl").memo  # and the hit was persisted in the memo

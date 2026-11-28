@@ -257,10 +257,11 @@ class MemoClient:
     `last_model` is the model behind the most recent answer (stored with it), so every example records its real teacher.
     Repeated call failures (a quota or rate limit that backoff cannot fix) stop the run cleanly instead of crashing it."""
 
-    def __init__(self, client, path: Path):
+    def __init__(self, client, path: Path, probe_models: list[str] | None = None):
         import hashlib
 
         self.client, self.path, self._hash = client, path, hashlib.sha256
+        self.probe_models = probe_models or []  # other models whose cached answers may be reused
         self.memo: dict[str, dict] = {}
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -275,6 +276,12 @@ class MemoClient:
         if key in self.memo:
             self.last_model = self.memo[key]["model"]
             return _Resp(self.memo[key]["text"])
+        hit = self._probe(prompt, system, json_mode, temperature)
+        if hit is not None:
+            self.memo[key] = {"key": key, "text": hit[1], "model": hit[0]}
+            self._append(self.memo[key])
+            self.last_model = hit[0]
+            return _Resp(hit[1])
         try:
             resp = self.client.complete(prompt, system, json_mode=json_mode, temperature=temperature)
         except QuotaExhausted:
@@ -282,10 +289,31 @@ class MemoClient:
         except RuntimeError as e:  # retries exhausted on 429 / 5xx
             raise QuotaExhausted(f"teacher kept failing: {e}") from e
         self.memo[key] = {"key": key, "text": resp.text, "model": self.client.model}
-        with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(self.memo[key], ensure_ascii=False) + "\n")
+        self._append(self.memo[key])
         self.last_model = self.client.model
         return resp
+
+    def _append(self, rec: dict) -> None:
+        import os
+
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())  # Drive is a network mount: push the line out now, not when the session ends
+
+    def _probe(self, prompt: str, system, json_mode: bool, temperature):
+        """An answer another model already gave, read from the LLM client's own disk cache (free). Returns (model, text) or None."""
+        temp = self.client.default_temperature if temperature is None else temperature
+        own = self.client.model
+        try:
+            for m in self.probe_models:
+                self.client.model = m
+                k = self.client._key(prompt, system, json_mode, temp)
+                if k in self.client._cache:
+                    return m, self.client._cache[k]
+        finally:
+            self.client.model = own
+        return None
 
 
 # ------------------------------------------------------------------------------------------------ stage 1: generate
@@ -622,12 +650,18 @@ def _cmd_generate(args) -> int:
     from common.llm_client import LLMClient
 
     cfg = load_cfg()
-    client = StubLLM() if args.smoke else MemoClient(LLMClient(args.role, model=args.model), phase3_dir(False) / "teacher_memo.jsonl")
+    client = StubLLM() if args.smoke else MemoClient(LLMClient(args.role, model=args.model), phase3_dir(False) / "teacher_memo.jsonl",
+                                                     probe_models=["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
     if args.smoke:
         cfg["dataset"].update(target_total=20, max_per_doc=10)
     chunks = _load_chunks(cfg, args.smoke)
     records, complete = generate(client, chunks, cfg, args.smoke)
     out = phase3_dir(args.smoke) / "generated.jsonl"
+    if out.exists() and not complete:  # a stopped re-run must never replace more work with less
+        have = sum(1 for line in out.open(encoding="utf-8") if line.strip())
+        if have > len(records):
+            log.warning("generated.jsonl already holds %d records (this run reached %d): keeping it", have, len(records))
+            return 2
     _write_jsonl(out, records)
     log.info("wrote %d generation records -> %s (complete=%s, last teacher=%s, memo entries=%d)", len(records), out, complete, client.model, len(getattr(client, "memo", {})))
     if not complete:
@@ -676,9 +710,31 @@ def _cmd_apply(args) -> int:
     return 0
 
 
+def _cmd_status(args) -> int:
+    """What survived on Drive: the generation memo, the Groq call cache, the generated file."""
+    import collections
+    import time
+
+    p3 = phase3_dir(False)
+    for name, path in (("teacher memo", p3 / "teacher_memo.jsonl"), ("groq call cache", subdir("llm_cache") / "groq.jsonl")):
+        if not path.exists():
+            print(f"{name}: missing ({path})")
+            continue
+        rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        print(f"{name}: {len(rows)} entries {dict(collections.Counter(r.get('model') for r in rows))}, modified {time.ctime(path.stat().st_mtime)}")
+    g = p3 / "generated.jsonl"
+    if g.exists():
+        rows = [json.loads(x) for x in g.read_text(encoding="utf-8").splitlines() if x.strip()]
+        print(f"generated.jsonl: {len(rows)} records {dict(collections.Counter(r['category'] for r in rows))}, "
+              f"feasible {sum(bool((r.get('teacher') or {}).get('feasible')) for r in rows)}, "
+              f"teachers {dict(collections.Counter(r['teacher_model'] for r in rows))}")
+    return 0
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
     g = sub.add_parser("generate")
     g.add_argument("--smoke", action="store_true")
     g.add_argument("--model", default=None, help="override the teacher model id (a model with quota left)")
@@ -691,7 +747,7 @@ def main() -> None:
     r.add_argument("--csv", required=True)
     r.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
-    sys.exit({"generate": _cmd_generate, "assemble": _cmd_assemble, "apply-review": _cmd_apply}[args.cmd](args))
+    sys.exit({"generate": _cmd_generate, "assemble": _cmd_assemble, "apply-review": _cmd_apply, "status": _cmd_status}[args.cmd](args))
 
 
 if __name__ == "__main__":
