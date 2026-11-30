@@ -13,7 +13,8 @@ This is independent of the LLM judge: no API, no quota, and a different model fa
 The model is an NLI cross-encoder from Hugging Face (default `cross-encoder/nli-deberta-v3-base`). Its label order is read from
 the model config (`id2label`) instead of being assumed.
 
-Run (re-check a records file):  python -m phase2_rag.verify_claims --records results/phase2/base_test.jsonl [--smoke]
+Run (re-check a records file):  python -m phase2_rag.verify_claims --records results/phase3/r16_a32_peft_test.jsonl
+Writes <records>_nli.json next to the records: the share of supported claims overall and per question.
 """
 from __future__ import annotations
 
@@ -111,7 +112,6 @@ def verify_answer(verifier, answer: dict, chunk_text: dict[str, str], window: in
 
 def main() -> None:
     from common.logging import get_logger, save_json_with_config
-    from common.paths import results_dir
     from phase2_rag.retrieve import Retriever
 
     log = get_logger("verify_claims")
@@ -135,7 +135,7 @@ def main() -> None:
         supported += sum(c["supported"] for c in v["claims"])
         total += v["n_claims"]
     summary = {"claims_checked": total, "claims_supported": supported, "support_rate": supported / total if total else None, "questions_checked": len(per_q)}
-    out = results_dir("phase2") / f"{Path(args.records).stem}_nli.json"
+    out = Path(args.records).with_name(f"{Path(args.records).stem}_nli.json")  # next to the records it checks
     save_json_with_config(out, {"summary": summary, "per_question": per_q}, {"records": args.records, "nli_model": args.model, "threshold": args.threshold})
     log.info("%s -> %s", json.dumps(summary), out)
 
