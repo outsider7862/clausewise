@@ -764,10 +764,52 @@ def _cmd_status(args) -> int:
     return 0
 
 
+def _cmd_inspect_nli(args) -> int:
+    """Print a sample of teacher claims with their NLI score and the best-matching window of the cited chunk, to calibrate the validator by eye
+    and to see the score distribution over all claims."""
+    from phase2_rag.verify_claims import NLIVerifier, premise_windows, verify_answer
+
+    cfg = load_cfg()
+    chunks = {c.chunk_id: c for c in _load_chunks(cfg, False)}
+    recs = [json.loads(x) for x in (phase3_dir(False) / "generated.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    rng = random.Random(args.seed)
+    pool = [r for r in recs if r["category"] in ("eligibility", "informational") and (r["teacher"] or {}).get("feasible")]
+    rng.shuffle(pool)
+    ver = NLIVerifier()
+    all_p: list[float] = []
+    shown = 0
+    for r in pool[: args.n]:
+        t = {k: (r["teacher"] or {}).get(k) or ([] if k != "answer" and k != "eligibility" else "") for k in ("eligibility", "answer", "conditions", "exceptions", "citations")}
+        res = verify_answer(ver, t, {i: chunks[i].text for i in r["gold_chunk_ids"] if i in chunks})
+        for c in res["claims"]:
+            if c["p_entail"] is not None:
+                all_p.append(c["p_entail"])
+        if shown < args.show:
+            shown += 1
+            print(f"--- {r['category']} {r['company']} | supported_frac={res['supported_frac']}")
+            for c in res["claims"]:
+                best = ""
+                if c["cited"] and c["cited"][0] in chunks:
+                    wins = premise_windows(chunks[c["cited"][0]].text)
+                    probs = ver.entail_probs([(w, c["claim"]) for w in wins])
+                    best = wins[max(range(len(wins)), key=lambda i: probs[i])][:260]
+                print(f"  p={c['p_entail']}  [{c['source']}] {c['claim'][:170]}
+      best window: {best}")
+    if all_p:
+        all_p.sort()
+        q = lambda f: round(all_p[int(f * (len(all_p) - 1))], 3)
+        print(f"claims scored: {len(all_p)}; p quantiles 10/25/50/75/90%: {q(.1)} {q(.25)} {q(.5)} {q(.75)} {q(.9)}; share >=0.5: {sum(x >= 0.5 for x in all_p) / len(all_p):.2f}; >=0.3: {sum(x >= 0.3 for x in all_p) / len(all_p):.2f}; >=0.1: {sum(x >= 0.1 for x in all_p) / len(all_p):.2f}")
+    return 0
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    i = sub.add_parser("inspect-nli")
+    i.add_argument("--n", type=int, default=150, help="how many generated examples to score")
+    i.add_argument("--show", type=int, default=6, help="how many of them to print in full")
+    i.add_argument("--seed", type=int, default=0)
     g = sub.add_parser("generate")
     g.add_argument("--smoke", action="store_true")
     g.add_argument("--model", default=None, help="override the teacher model id (a model with quota left)")
@@ -781,7 +823,7 @@ def main() -> None:
     r.add_argument("--csv", required=True)
     r.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
-    sys.exit({"generate": _cmd_generate, "assemble": _cmd_assemble, "apply-review": _cmd_apply, "status": _cmd_status}[args.cmd](args))
+    sys.exit({"generate": _cmd_generate, "assemble": _cmd_assemble, "apply-review": _cmd_apply, "status": _cmd_status, "inspect-nli": _cmd_inspect_nli}[args.cmd](args))
 
 
 if __name__ == "__main__":
