@@ -183,3 +183,15 @@ def test_placeholder_conditions_and_exceptions_are_removed():
     assert reason == "ok" and t["exceptions"] == ["Final sale items excluded [acme-returns_Chunk2]"]
     t2, reason2, _ = check(good(exceptions=["[] [acme-returns_Chunk1]"]))
     assert reason2 == "ok" and t2["exceptions"] == []
+
+
+def test_apply_review_can_fix_conditions_and_exceptions(tmp_path):
+    t = {"eligibility": "Yes", "answer": "a [x_Chunk1]", "conditions": ["c1 [x_Chunk1]", "c2 [x_Chunk1]"], "exceptions": ["junk [x_Chunk1]"], "citations": ["x_Chunk1"]}
+    val = [{"id": "p3-0001", "messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": json.dumps(t)}], "target_json": t}]
+    vp, cp = tmp_path / "val.jsonl", tmp_path / "r.csv"
+    vp.write_text(json.dumps(val[0]), encoding="utf-8")
+    cp.write_text('id,verified(yes/no),fixed_eligibility,fixed_answer,fixed_conditions,fixed_exceptions\np3-0001,no,,,c9 [x_Chunk1] | c8 [x_Chunk1],-\n', encoding="utf-8")
+    assert bd.apply_review(cp, vp, tmp_path / "o.jsonl")["corrected"] == 1
+    out = json.loads((tmp_path / "o.jsonl").read_text())
+    assert out["target_json"]["conditions"] == ["c9 [x_Chunk1]", "c8 [x_Chunk1]"] and out["target_json"]["exceptions"] == []
+    assert json.loads(out["messages"][-1]["content"])["exceptions"] == []

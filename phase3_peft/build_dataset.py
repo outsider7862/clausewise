@@ -235,6 +235,9 @@ def stratified_split(rows: list[dict], val_fraction: float, seed: int) -> tuple[
     return train, val
 
 
+CTX_JOIN, CHR_NL = chr(10) * 2, chr(10)  # blank line between excerpts, newline after an excerpt id
+
+
 # ------------------------------------------------------------------------------------------------ teacher stub (smoke / tests)
 class _Resp:
     def __init__(self, text: str):
@@ -492,8 +495,9 @@ class NLIJudge:
     Drop-in for the LLM judge. It cannot do the in-domain "do the excerpts answer this question" check, which needs a language model, so that
     check is skipped (and recorded as not judged) when this validator is used."""
 
-    def __init__(self, verifier):
+    def __init__(self, verifier, llm=None):
         self.verifier, self.model = verifier, getattr(verifier, "model_name", "nli")
+        self.llm = llm  # optional language model used ONLY for the in-domain "do the excerpts answer this question" check (about 70 calls)
 
     def supported_fraction(self, gold_chunks: list[Chunk], target: dict) -> float | None:
         from phase2_rag.verify_claims import verify_answer
@@ -593,7 +597,11 @@ def assemble(records: list[dict], chunks: list[Chunk], retriever, judge, cfg: di
         supported = None
         if judge is not None:
             if cat == "insufficient" and isinstance(judge, NLIJudge):
-                pass  # the in-domain "excerpts answer it" check needs a language model; skipped with the NLI validator
+                if judge.llm is not None and rec.get("subtype") == "in_domain":  # without a language model this check cannot be done and is skipped
+                    obj2 = _judge_json(judge.llm, COVERS_PROMPT.format(context=CTX_JOIN.join(f"[{c.chunk_id}]" + CHR_NL + c.text for c in context), question=question))
+                    if obj2 is None or obj2.get("answerable") is not False:
+                        drops[f"{cat}:excerpts_answer_it"] += 1
+                        continue
             elif cat == "insufficient" and rec.get("subtype") == "in_domain":
                 obj2 = _judge_json(judge, COVERS_PROMPT.format(context="\n\n".join(f"[{c.chunk_id}]\n{c.text}" for c in context), question=question))
                 if obj2 is None or obj2.get("answerable") is not False:
@@ -642,7 +650,7 @@ def _benchmark_questions() -> list[str]:
 
 # ------------------------------------------------------------------------------------------------ review file
 REVIEW_HEADER = ["id", "category", "question", "context_chunk_ids", "gold_chunk_ids", "eligibility", "answer", "conditions", "exceptions", "citations",
-                 "gold_chunk_text", "context_preview", "verified(yes/no)", "fixed_eligibility", "fixed_answer", "notes"]
+                 "gold_chunk_text", "context_preview", "verified(yes/no)", "fixed_eligibility", "fixed_answer", "fixed_conditions", "fixed_exceptions", "notes"]
 
 
 def write_review(val: list[dict], by_id: dict[str, Chunk], path: Path) -> None:
@@ -655,7 +663,7 @@ def write_review(val: list[dict], by_id: dict[str, Chunk], path: Path) -> None:
             gold = " || ".join(by_id[i].text[:1200] for i in r["gold_chunk_ids"] if i in by_id)
             preview = " || ".join(f"[{i}] " + by_id[i].text[:300] for i in r["context_chunk_ids"] if i in by_id) if r["category"] == "insufficient" else ""
             w.writerow([r["id"], r["category"], r["question"], ";".join(r["context_chunk_ids"]), ";".join(r["gold_chunk_ids"]), t["eligibility"], t["answer"],
-                        " | ".join(t["conditions"]), " | ".join(t["exceptions"]), ";".join(t["citations"]), gold, preview, "", "", "", ""])
+                        " | ".join(t["conditions"]), " | ".join(t["exceptions"]), ";".join(t["citations"]), gold, preview, "", "", "", "", "", ""])
 
 
 def apply_review(csv_path: Path, val_path: Path, out_path: Path) -> dict:
@@ -669,7 +677,7 @@ def apply_review(csv_path: Path, val_path: Path, out_path: Path) -> dict:
         verdict = (row or {}).get("verified(yes/no)", "").strip().lower()
         if verdict == "yes":
             kept.append({**r, "verified": True})
-        elif verdict == "no" and ((row.get("fixed_eligibility") or "").strip() or (row.get("fixed_answer") or "").strip()):
+        elif verdict == "no" and any((row.get(c) or "").strip() for c in ("fixed_eligibility", "fixed_answer", "fixed_conditions", "fixed_exceptions")):
             t = dict(r["target_json"])
             fe, fa = (row.get("fixed_eligibility") or "").strip(), (row.get("fixed_answer") or "").strip()
             if fe:
@@ -678,6 +686,10 @@ def apply_review(csv_path: Path, val_path: Path, out_path: Path) -> dict:
                 t["eligibility"] = fe
             if fa:
                 t["answer"] = fa
+            for col, key in (("fixed_conditions", "conditions"), ("fixed_exceptions", "exceptions")):
+                v = (row.get(col) or "").strip()
+                if v:  # "-" empties the list; otherwise items separated by " | "
+                    t[key] = [] if v == "-" else [x.strip() for x in v.split(" | ") if x.strip()]
             msgs = r["messages"][:-1] + [{"role": "assistant", "content": json.dumps(t, ensure_ascii=False)}]
             kept.append({**r, "target_json": t, "messages": msgs, "verified": True, "corrected": True})
             fixed += 1
@@ -745,7 +757,12 @@ def _cmd_assemble(args) -> int:
             def entail_probs(self, pairs):
                 return [0.9] * len(pairs)
 
-        judge = NLIJudge(_StubNLI() if args.smoke else NLIVerifier())
+        covers = None
+        if args.smoke:
+            covers = StubLLM() if args.covers_model else None
+        elif args.covers_model:
+            covers = LLMClient(args.covers_role, model=args.covers_model)
+        judge = NLIJudge(_StubNLI() if args.smoke else NLIVerifier(), llm=covers)
     else:
         judge = StubLLM() if args.smoke else LLMClient("judge", model=args.judge_model)
     try:
@@ -847,6 +864,8 @@ def main() -> None:
     a = sub.add_parser("assemble")
     a.add_argument("--smoke", action="store_true")
     a.add_argument("--no-judge", action="store_true")
+    a.add_argument("--covers-model", default=None, help="with --nli: LLM model id for the in-domain 'excerpts answer it' check of insufficient-evidence examples")
+    a.add_argument("--covers-role", default="judge", choices=["judge", "teacher"])
     a.add_argument("--nli", action="store_true", help="validate claims with the local NLI cross-encoder instead of an LLM judge (no API quota)")
     a.add_argument("--judge-model", default=None)
     r = sub.add_parser("apply-review")
