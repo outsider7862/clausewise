@@ -1,0 +1,360 @@
+{
+  "config": {
+    "records": "results/phase3/r16_a32_base_test.jsonl",
+    "nli_model": "cross-encoder/nli-deberta-v3-base",
+    "threshold": 0.5
+  },
+  "timestamp": "2026-11-30T16:09:59",
+  "result": {
+    "summary": {
+      "claims_checked": 30,
+      "claims_supported": 9,
+      "support_rate": 0.3,
+      "questions_checked": 22
+    },
+    "per_question": {
+      "t-002": {
+        "claims": [
+          {
+            "claim": "Yes, if you purchased AppleCare+ with Theft and Loss prior to September 15, 2020, your coverage is an insurance product providing two claims for accidental damage from handling, theft or loss every 24 months.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-005": {
+        "claims": [
+          {
+            "claim": "Yes, eBay will likely issue a full refund for the item and shipping.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          },
+          {
+            "claim": "The item received by the buyer doesn't match the listing.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-012": {
+        "claims": [
+          {
+            "claim": "Yes, you are allowed to access the Careem Platform to browse Partner Products.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9940561056137085,
+            "supported": true
+          },
+          {
+            "claim": "Accessing the Careem Platform constitutes your agreement to be bound by these Terms.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": 0.010078400373458862,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.5
+      },
+      "t-018": {
+        "claims": [
+          {
+            "claim": "Yes, you can file a claim for compensation through Uber’s dispute process.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          },
+          {
+            "claim": "The claim must be initiated within 60 days after receiving the notice of the delay.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-019": {
+        "claims": [
+          {
+            "claim": "Yes, you can return the mattress within the 30-day window.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0006500432500615716,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-020": {
+        "claims": [
+          {
+            "claim": "Your content will not be deleted.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.01823737472295761,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-021": {
+        "claims": [
+          {
+            "claim": "You can return the Samsung soundbar if you made the decision to return it within the 15-day return window.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0035863856319338083,
+            "supported": false
+          },
+          {
+            "claim": "The return must be initiated within the 15-day window shown on the My Orders page.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": 0.24323812127113342,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-022": {
+        "claims": [
+          {
+            "claim": "Yes, you can request a refund for a Steam subscription that you did not use but was automatically renewed.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-023": {
+        "claims": [
+          {
+            "claim": "Yes, you can request a refund for a Steam game that you purchased just before a sale and then immediately rebuy the same game at the sale price.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-024": {
+        "claims": [
+          {
+            "claim": "Yes, everything that came in the original packaging, including chargers, power cords, user manuals, guides, remotes, stands, hardware, and the S Pen (where applicable), must be returned.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-026": {
+        "claims": [
+          {
+            "claim": "All residents of California must read both the Spotify Privacy Policy and the California Notice at Collection.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-027": {
+        "claims": [
+          {
+            "claim": "Daraz implements several security measures to protect personal data during transmission and storage, including:\n\n- Restricting access to personal data to individuals who require access,\n- Maintaining technology products to prevent unauthorized computer access,\n- Using TLS 1.2 encryption technology when processing financial details.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.008730212226510048,
+            "supported": false
+          },
+          {
+            "claim": "These measures aim to safeguard personal data from unauthorised access, collection, use, disclosure, processing, copying, modification, disposal, loss, misuse, and modification.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.987768828868866,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.5
+      },
+      "t-028": {
+        "claims": [
+          {
+            "claim": "Foodpanda Pakistan verifies that user reviews come from actual customers through a combination of automated tools and human review.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.02051585540175438,
+            "supported": false
+          },
+          {
+            "claim": "The verification process involves checking if reviews link to confirmed orders.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": 0.00027977608260698617,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-029": {
+        "claims": [
+          {
+            "claim": "Upon receiving a request from a user to access their personal data, Foodpanda Pakistan will process the request as soon as possible.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.17238366603851318,
+            "supported": false
+          },
+          {
+            "claim": "The user must send the request via email to dpcpakistan@foodpanda.pk.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": 0.8394094109535217,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.5
+      },
+      "t-030": {
+        "claims": [
+          {
+            "claim": "Users receive a limited, non-exclusive, non-transferable, revocable license to use the Software.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-031": {
+        "claims": [
+          {
+            "claim": "Users are given an opportunity to review product-specific privacy information before using features.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9940808415412903,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-032": {
+        "claims": [
+          {
+            "claim": "When you play Netflix games, we collect the following categories of personal information:\n\n- Your Netflix account/profile information: This includes information like your game handle, friend or team list selections, and the names of those teams.\n- Usage Information: This covers various aspects of your gameplay, interactions, and usage of the Netflix games.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9958776235580444,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-033": {
+        "claims": [
+          {
+            "claim": "An Agent must stop immediately and may not resume without Uber's permission.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9956892132759094,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-034": {
+        "claims": [
+          {
+            "claim": "Spotify does not guarantee that Third-Party Applications and Devices will be compatible with the Spotify Service.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9982498288154602,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-035": {
+        "claims": [
+          {
+            "claim": "Accessing and/or using the Careem Platform constitutes your agreement to be bound by these Terms.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9981873631477356,
+            "supported": true
+          },
+          {
+            "claim": "You must read these Terms carefully before accessing and/or using the Careem Platform.",
+            "cited": [],
+            "source": "condition",
+            "p_entail": 0.9985087513923645,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 1.0
+      },
+      "t-036": {
+        "claims": [
+          {
+            "claim": "Yes, you can pay for a Daraz order with Bitcoin.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-039": {
+        "claims": [
+          {
+            "claim": "To redeem an Apple gift card at the Apple Store checkout, follow these steps:",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      }
+    }
+  }
+}

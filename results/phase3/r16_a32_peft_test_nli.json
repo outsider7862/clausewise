@@ -1,0 +1,812 @@
+{
+  "config": {
+    "records": "results/phase3/r16_a32_peft_test.jsonl",
+    "nli_model": "cross-encoder/nli-deberta-v3-base",
+    "threshold": 0.5
+  },
+  "timestamp": "2026-11-30T16:10:23",
+  "result": {
+    "summary": {
+      "claims_checked": 74,
+      "claims_supported": 27,
+      "support_rate": 0.36486486486486486,
+      "questions_checked": 32
+    },
+    "per_question": {
+      "t-001": {
+        "claims": [
+          {
+            "claim": "Yes, you may cancel your Dropbox Premium account at any time, but refunds are only issued if required by law, which in Europe typically includes the right to cancel within 14 days of signing up, upgrading, or renewing the account.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0036324153188616037,
+            "supported": false
+          },
+          {
+            "claim": "Refunds are only issued if required by law",
+            "cited": [
+              "dropbox-terms_Chunk13"
+            ],
+            "source": "condition",
+            "p_entail": 0.9864764213562012,
+            "supported": true
+          },
+          {
+            "claim": "Users living in the European Union have the right to cancel their Paid Account subscriptions and obtain a refund within 14 days of signing up for, upgrading to, or renewing a Paid Account by clicking here",
+            "cited": [
+              "dropbox-terms_Chunk13"
+            ],
+            "source": "condition",
+            "p_entail": 0.9930686950683594,
+            "supported": true
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 0.6666666666666666
+      },
+      "t-002": {
+        "claims": [
+          {
+            "claim": "Yes, if you purchased AppleCare+ with Theft and Loss prior to September 15, 2020, your coverage is an insurance product providing two claims for accidental damage from handling, theft or loss every 24 months.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.7212149500846863,
+            "supported": true
+          },
+          {
+            "claim": "Since your coverage started before that date, you can file a claim for the theft within the specified period.",
+            "cited": [
+              "apple-sales-refunds_Chunk11"
+            ],
+            "source": "answer",
+            "p_entail": 0.9837551712989807,
+            "supported": true
+          },
+          {
+            "claim": "Coverage starts before September 15, 2020, which is when the policy states the coverage ends after 24 months.",
+            "cited": [
+              "apple-sales-refunds_Chunk11"
+            ],
+            "source": "condition",
+            "p_entail": 0.011846845038235188,
+            "supported": false
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 0.6666666666666666
+      },
+      "t-004": {
+        "claims": [
+          {
+            "claim": "Verizon activatable devices have a 30‑day return period for all customers, which is longer than the 14‑day return window for most Best Buy purchases.",
+            "cited": [
+              "bestbuy-returns_Chunk4"
+            ],
+            "source": "answer",
+            "p_entail": 0.2783645987510681,
+            "supported": false
+          },
+          {
+            "claim": "Verizon activatable devices have a 30‑day return period for all customers.",
+            "cited": [
+              "bestbuy-returns_Chunk4"
+            ],
+            "source": "condition",
+            "p_entail": 0.9958981871604919,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.5
+      },
+      "t-005": {
+        "claims": [
+          {
+            "claim": "Yes, eBay will issue a full refund on the seller’s behalf once the item has been returned and tracked, and the refund deadline has passed.",
+            "cited": [
+              "ebay-money-back_Chunk19"
+            ],
+            "source": "answer",
+            "p_entail": 0.009938923642039299,
+            "supported": false
+          },
+          {
+            "claim": "Return tracking must show the item was delivered or shipped through eBay International Shipping",
+            "cited": [
+              "ebay-money-back_Chunk19"
+            ],
+            "source": "condition",
+            "p_entail": 0.8964380025863647,
+            "supported": true
+          },
+          {
+            "claim": "Refund deadline is 2 business days after receipt of the returned item",
+            "cited": [
+              "ebay-money-back_Chunk19"
+            ],
+            "source": "condition",
+            "p_entail": 0.004971782211214304,
+            "supported": false
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 0.3333333333333333
+      },
+      "t-006": {
+        "claims": [
+          {
+            "claim": "Daraz’s returns policy states that refunds are only processed after all internal checks, verifications, and mandatory conditions are completed, which includes the Quality Check.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0010090218856930733,
+            "supported": false
+          },
+          {
+            "claim": "Since the item did not work when delivered, it would need to pass the Quality Check first before a refund can be issued.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0004765300254803151,
+            "supported": false
+          },
+          {
+            "claim": "Quality Check must be passed before a refund can be processed",
+            "cited": [
+              "daraz-returns_Chunk1"
+            ],
+            "source": "condition",
+            "p_entail": 0.0033827037550508976,
+            "supported": false
+          },
+          {
+            "claim": "Refunds are only processed after all internal checks, verifications, and mandatory conditions are successful",
+            "cited": [
+              "daraz-returns_Chunk1"
+            ],
+            "source": "condition",
+            "p_entail": 0.0008531615603715181,
+            "supported": false
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.0
+      },
+      "t-007": {
+        "claims": [
+          {
+            "claim": "No, Daraz requires that the return be filed within 14 days of delivery, which has already passed.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0014312221901491284,
+            "supported": false
+          },
+          {
+            "claim": "The refund process starts after 14 days, not immediately upon receipt of the return request.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.002059860620647669,
+            "supported": false
+          },
+          {
+            "claim": "Returns must be filed within 14 days of delivery",
+            "cited": [
+              "daraz-returns_Chunk1"
+            ],
+            "source": "condition",
+            "p_entail": 0.9974586367607117,
+            "supported": true
+          },
+          {
+            "claim": "Refund process starts after 14 days",
+            "cited": [
+              "daraz-returns_Chunk1"
+            ],
+            "source": "condition",
+            "p_entail": 0.0003535838332027197,
+            "supported": false
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.25
+      },
+      "t-008": {
+        "claims": [
+          {
+            "claim": "If the product is damaged or defective, you can submit a damage and defect claim within 5 days of delivery, which will trigger a restocking fee of up to 15%.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.00022848212393000722,
+            "supported": false
+          },
+          {
+            "claim": "Otherwise, the return window is 15 days from delivery, and you have an additional 15 days to ship it back.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0010754110990092158,
+            "supported": false
+          },
+          {
+            "claim": "Damage and defect claims must be submitted within 5 days of delivery",
+            "cited": [
+              "samsung-returns_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.9963635802268982,
+            "supported": true
+          },
+          {
+            "claim": "The standard return window is 15 days from delivery",
+            "cited": [
+              "samsung-returns_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.018143393099308014,
+            "supported": false
+          },
+          {
+            "claim": "After requesting a return, you have an additional 15 days to ship the product back",
+            "cited": [
+              "samsung-returns_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.0030817848164588213,
+            "supported": false
+          }
+        ],
+        "n_claims": 5,
+        "supported_frac": 0.2
+      },
+      "t-009": {
+        "claims": [
+          {
+            "claim": "Yes, you may continue to use the license and services because Microsoft has reserved the right to modify its usage rules at any time, and you must comply with the current terms when downloading or using the application.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.04744427278637886,
+            "supported": false
+          },
+          {
+            "claim": "You must comply with the current license terms when downloading or using the application.",
+            "cited": [
+              "microsoft-services-agreement_Chunk104"
+            ],
+            "source": "condition",
+            "p_entail": 0.9834444522857666,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.5
+      },
+      "t-012": {
+        "claims": [
+          {
+            "claim": "Yes, you can access the Careem Platform even if you do not agree to the Terms of Use & Service because they state that your access constitutes your agreement to be bound by them.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-013": {
+        "claims": [
+          {
+            "claim": "No, you may not use AI-generated content from Amazon Services to develop or improve large language or multimodal models, machine learning models, or related technology.",
+            "cited": [
+              "amazon-conditions-of-use_Chunk6"
+            ],
+            "source": "answer",
+            "p_entail": 0.9985408782958984,
+            "supported": true
+          },
+          {
+            "claim": "You may not use AI-generated content from the Amazon Services to develop or improve large language or multimodal models, machine learning models, or related technology.",
+            "cited": [
+              "amazon-conditions-of-use_Chunk6"
+            ],
+            "source": "condition",
+            "p_entail": 0.9978390336036682,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 1.0
+      },
+      "t-014": {
+        "claims": [
+          {
+            "claim": "The refrigerator is considered a major appliance and is not returnable once delivered to the store.",
+            "cited": [
+              "walmart-returns_Chunk7"
+            ],
+            "source": "answer",
+            "p_entail": 0.019175326451659203,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-015": {
+        "claims": [
+          {
+            "claim": "Eligibility for the offer is determined by Netflix at its sole discretion and revocation rights apply; since your roommate already has a Netflix account in the same household, you are not eligible for the offer.",
+            "cited": [
+              "netflix-terms_Chunk4"
+            ],
+            "source": "answer",
+            "p_entail": 0.0030045851599425077,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-016": {
+        "claims": [
+          {
+            "claim": "No, you cannot transfer a Microsoft Surface Pro 7 license to a friend because licenses are non-transferable and must be purchased anew when transferred.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-017": {
+        "claims": [
+          {
+            "claim": "Refunds are only issued if required by law, and Zoom’s terms state that they do not provide refunds for partial subscription periods unless explicitly stated in the agreement.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          },
+          {
+            "claim": "Refunds are only issued if required by law [zoom-pro_1-month-old]",
+            "cited": [],
+            "source": "exception",
+            "p_entail": null,
+            "supported": false
+          },
+          {
+            "claim": "Zoom’s terms do not provide refunds for partial subscription periods unless explicitly stated in the agreement [zoom-pro_1-month-old]",
+            "cited": [],
+            "source": "exception",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 0.0
+      },
+      "t-018": {
+        "claims": [
+          {
+            "claim": "Yes, you can file a claim for compensation through Uber’s dispute process because Uber requires that you provide a written demand for arbitration and file it with the applicable arbitration provider after concluding the informal dispute resolution process.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.04080156609416008,
+            "supported": false
+          },
+          {
+            "claim": "The dispute must be resolved through final and binding arbitration.",
+            "cited": [
+              "uber-terms_Chunk26"
+            ],
+            "source": "condition",
+            "p_entail": 0.0006201106589287519,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-019": {
+        "claims": [
+          {
+            "claim": "Yes, you can return the mattress because it was purchased within the 30‑day window and it is still brand new.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": null,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-020": {
+        "claims": [
+          {
+            "claim": "If you don’t sign into your account periodically, Adobe reserves the right to assume your account is inactive and may permanently delete your Content stored in the account or close your account entirely.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.008648771792650223,
+            "supported": false
+          },
+          {
+            "claim": "However, Adobe will attempt to give you notice before doing so.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0006336452788673341,
+            "supported": false
+          },
+          {
+            "claim": "If you don’t sign into your account periodically, Adobe may permanently delete your Content stored in the account or close your account entirely.",
+            "cited": [
+              "adobe-terms_Chunk48"
+            ],
+            "source": "condition",
+            "p_entail": 0.04551839455962181,
+            "supported": false
+          },
+          {
+            "claim": "Adobe will attempt to provide notice to you before permanently deleting your Content or closing your account for inactivity.",
+            "cited": [
+              "adobe-terms_Chunk48"
+            ],
+            "source": "condition",
+            "p_entail": 0.0040617831982672215,
+            "supported": false
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.0
+      },
+      "t-021": {
+        "claims": [
+          {
+            "claim": "You can return the soundbar because it was purchased directly from Samsung.com or through the Shop Samsung App, which qualifies for a standard return.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.01340307667851448,
+            "supported": false
+          },
+          {
+            "claim": "However, returns made after the 15‑day window are not accepted.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.00020984785805922002,
+            "supported": false
+          },
+          {
+            "claim": "The purchase must be direct from Samsung. Only items bought on Samsung.com or through the Shop Samsung App can be returned to Samsung.",
+            "cited": [
+              "samsung-returns_Chunk3"
+            ],
+            "source": "condition",
+            "p_entail": 0.9969854950904846,
+            "supported": true
+          },
+          {
+            "claim": "Requests for returns after the 15‑day window are not accepted.",
+            "cited": [
+              "samsung-returns_Chunk3"
+            ],
+            "source": "condition",
+            "p_entail": 0.0003136599261779338,
+            "supported": false
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.25
+      },
+      "t-022": {
+        "claims": [
+          {
+            "claim": "You may request a refund within 48 hours of the initial purchase or within 48 hours of any automatic renewal, but the refund must be requested after the subscription has been used once since the last renewal.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.00046884355833753943,
+            "supported": false
+          },
+          {
+            "claim": "The exact timing depends on when the subscription was first activated and whether it was used during the previous billing cycle.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0059339855797588825,
+            "supported": false
+          },
+          {
+            "claim": "The refund must be requested within 48 hours of the initial purchase or renewal.",
+            "cited": [
+              "steam-refunds_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.05334477126598358,
+            "supported": false
+          },
+          {
+            "claim": "Content is considered used if any games within the subscription have been played during the current billing cycle or if any benefits or discounts included with the subscription have been used, consumed, modified or transferred.",
+            "cited": [
+              "steam-refunds_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.992271900177002,
+            "supported": true
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.25
+      },
+      "t-023": {
+        "claims": [
+          {
+            "claim": "Yes, you can request a refund for a title that was purchased just before a sale and then rebought at the sale price, as long as you did not abuse the refund system.",
+            "cited": [
+              "steam-refunds_Chunk12"
+            ],
+            "source": "answer",
+            "p_entail": 0.9868040680885315,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-024": {
+        "claims": [
+          {
+            "claim": "Yes, everything that came in the original packaging, including chargers, power cords, user manuals, guides, remotes, stands, hardware, and the S Pen (where applicable), must be included when returning the item.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.001027276972308755,
+            "supported": false
+          },
+          {
+            "claim": "Every item that came in the original packaging must be returned",
+            "cited": [
+              "samsung-returns_Chunk19"
+            ],
+            "source": "condition",
+            "p_entail": 0.0004150551394559443,
+            "supported": false
+          },
+          {
+            "claim": "If your order came with promotional products, all of them must be returned for a full refund; the",
+            "cited": [
+              "samsung-returns_Chunk19"
+            ],
+            "source": "condition",
+            "p_entail": 0.00015531702956650406,
+            "supported": false
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 0.0
+      },
+      "t-025": {
+        "claims": [
+          {
+            "claim": "Yes, Best Buy offers free technical support through phone calls during normal business hours, which should be available 24/7.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0025911445263773203,
+            "supported": false
+          },
+          {
+            "claim": "Call 1‑888‑BEST BUY (1‑888‑237‑8289) for assistance.",
+            "cited": [
+              "bestbuy-returns_Chunk15"
+            ],
+            "source": "answer",
+            "p_entail": 0.08661433309316635,
+            "supported": false
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 0.0
+      },
+      "t-026": {
+        "claims": [
+          {
+            "claim": "Residents of California must read both the Spotify Privacy Policy and the California Notice at Collection together.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.007667991798371077,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-027": {
+        "claims": [
+          {
+            "claim": "Daraz implements administrative, physical, and technical measures such as restricting access to personal data, maintaining technology products to prevent unauthorized computer access, using TLS 1.2 encryption when processing financial details, and implementing other security measures as required by applicable law.",
+            "cited": [
+              "daraz-privacy_Chunk31"
+            ],
+            "source": "answer",
+            "p_entail": 0.004243811592459679,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-028": {
+        "claims": [
+          {
+            "claim": "We take reasonable and proportionate steps to verify whether reviews originate from consumers who have actually used or purchased the relevant product or service.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.994045078754425,
+            "supported": true
+          },
+          {
+            "claim": "Where applicable, reviews linked to a confirmed order will be identified as ‘Verified Reviews.’ Reviews not linked to a confirmed order may also be published but will not be designated as verified.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9945859909057617,
+            "supported": true
+          },
+          {
+            "claim": "Reviews must be submitted by consumers who have actually used or purchased the relevant product or service.",
+            "cited": [
+              "foodpanda-pk-terms_Chunk52"
+            ],
+            "source": "condition",
+            "p_entail": 0.8231692910194397,
+            "supported": true
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 1.0
+      },
+      "t-029": {
+        "claims": [
+          {
+            "claim": "Upon receiving a request to access your personal data, we will process it as soon as possible and will notify you of the consequences, including any legal implications that may affect your rights and liabilities to us.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.0010827939258888364,
+            "supported": false
+          },
+          {
+            "claim": "We may also charge a reasonable fee for the handling and processing of the request.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.027015317231416702,
+            "supported": false
+          },
+          {
+            "claim": "We will endeavour to process your request as soon as possible",
+            "cited": [
+              "foodpanda-pk-privacy_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.9974613189697266,
+            "supported": true
+          },
+          {
+            "claim": "We may charge you a reasonable fee for the handling and processing of your requests to access your personal data",
+            "cited": [
+              "foodpanda-pk-privacy_Chunk7"
+            ],
+            "source": "condition",
+            "p_entail": 0.9974242448806763,
+            "supported": true
+          }
+        ],
+        "n_claims": 4,
+        "supported_frac": 0.5
+      },
+      "t-030": {
+        "claims": [
+          {
+            "claim": "Users receive a limited, non‑exclusive, non‑transferable, revocable license to use the Software to access the Services, subject to compliance with the Terms.",
+            "cited": [
+              "dropbox-terms_Chunk5"
+            ],
+            "source": "answer",
+            "p_entail": 0.997923731803894,
+            "supported": true
+          },
+          {
+            "claim": "Compliance with the Terms is required for the license to be valid.",
+            "cited": [
+              "dropbox-terms_Chunk5"
+            ],
+            "source": "condition",
+            "p_entail": 0.9865113496780396,
+            "supported": true
+          }
+        ],
+        "n_claims": 2,
+        "supported_frac": 1.0
+      },
+      "t-031": {
+        "claims": [
+          {
+            "claim": "Users are given an opportunity to review product‑specific privacy information before using the feature, which is accompanied by the Data & Privacy Icon and available both within settings and online at apple.com/legal/privacy/data.",
+            "cited": [
+              "apple-privacy_Chunk1"
+            ],
+            "source": "answer",
+            "p_entail": 0.3618357479572296,
+            "supported": false
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 0.0
+      },
+      "t-032": {
+        "claims": [
+          {
+            "claim": "Netflix collects the categories of personal information listed in the Netflix Privacy Statement, including Netflix account/profile information, usage information, and other data related to your gameplay and interactions with the Netflix service.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.995880126953125,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-033": {
+        "claims": [
+          {
+            "claim": "If Uber asks an Agent to stop accessing the Services, the Agent must stop immediately and may not resume without Uber's permission.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9947136044502258,
+            "supported": true
+          },
+          {
+            "claim": "An Agent must stop immediately when Uber asks it to stop accessing the Services",
+            "cited": [
+              "uber-terms_Chunk84"
+            ],
+            "source": "condition",
+            "p_entail": 0.997138500213623,
+            "supported": true
+          },
+          {
+            "claim": "The Agent must not resume unless Uber gives permission",
+            "cited": [
+              "uber-terms_Chunk84"
+            ],
+            "source": "condition",
+            "p_entail": 0.9932622313499451,
+            "supported": true
+          }
+        ],
+        "n_claims": 3,
+        "supported_frac": 1.0
+      },
+      "t-034": {
+        "claims": [
+          {
+            "claim": "Spotify states that the Spotify Service may be integrated with or interact with third‑party applications, devices, and services, but it does not guarantee compatibility.",
+            "cited": [
+              "spotify-terms_Chunk6"
+            ],
+            "source": "answer",
+            "p_entail": 0.992601215839386,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      },
+      "t-035": {
+        "claims": [
+          {
+            "claim": "Accessing and/or using the Careem Platform constitutes your agreement to be bound by these Terms.",
+            "cited": [],
+            "source": "answer",
+            "p_entail": 0.9981873631477356,
+            "supported": true
+          }
+        ],
+        "n_claims": 1,
+        "supported_frac": 1.0
+      }
+    }
+  }
+}
