@@ -26,7 +26,7 @@ another training question, or the prompt does not fit max_seq_len. Drop counts p
 The benchmark's gold sections are never used as sources, so no training example is built from text the evaluation asks about.
 
 Run:  python -m phase3_peft.build_dataset generate [--model ID] [--smoke]
-      python -m phase3_peft.build_dataset assemble [--judge-model ID | --no-judge] [--smoke]
+      python -m phase3_peft.build_dataset assemble [--judge-model ID | --nli | --no-judge] [--smoke]
       python -m phase3_peft.build_dataset apply-review --csv PATH
 """
 from __future__ import annotations
@@ -463,7 +463,23 @@ def _judge_json(judge, prompt: str) -> dict | None:
     return obj if isinstance(obj, dict) else None
 
 
+class NLIJudge:
+    """Quota-free validator for `assemble`: a local NLI cross-encoder checks every claim against the excerpts it cites (phase2_rag.verify_claims).
+    Drop-in for the LLM judge. It cannot do the in-domain "do the excerpts answer this question" check, which needs a language model, so that
+    check is skipped (and recorded as not judged) when this validator is used."""
+
+    def __init__(self, verifier):
+        self.verifier, self.model = verifier, getattr(verifier, "model_name", "nli")
+
+    def supported_fraction(self, gold_chunks: list[Chunk], target: dict) -> float | None:
+        from phase2_rag.verify_claims import verify_answer
+
+        return verify_answer(self.verifier, target, {c.chunk_id: c.text for c in gold_chunks})["supported_frac"]
+
+
 def supported_fraction(judge, gold_chunks: list[Chunk], target: dict) -> float | None:
+    if isinstance(judge, NLIJudge):
+        return judge.supported_fraction(gold_chunks, target)
     context = "\n\n".join(f"[{c.chunk_id}]\n{c.text}" for c in gold_chunks)
     text = " ".join([target["answer"]] + target["conditions"] + target["exceptions"])
     obj = _judge_json(judge, FAITHFULNESS_JUDGE.format(context=context, answer=text))
@@ -545,7 +561,9 @@ def assemble(records: list[dict], chunks: list[Chunk], retriever, judge, cfg: di
 
         supported = None
         if judge is not None:
-            if cat == "insufficient" and rec.get("subtype") == "in_domain":
+            if cat == "insufficient" and isinstance(judge, NLIJudge):
+                pass  # the in-domain "excerpts answer it" check needs a language model; skipped with the NLI validator
+            elif cat == "insufficient" and rec.get("subtype") == "in_domain":
                 obj2 = _judge_json(judge, COVERS_PROMPT.format(context="\n\n".join(f"[{c.chunk_id}]\n{c.text}" for c in context), question=question))
                 if obj2 is None or obj2.get("answerable") is not False:
                     drops[f"{cat}:excerpts_answer_it"] += 1
@@ -685,7 +703,20 @@ def _cmd_assemble(args) -> int:
     chunks = _load_chunks(cfg, args.smoke)
     strategy = cfg["dataset"]["strategy"]
     retriever = Retriever.load(strategy, embedder=HashEmbedder(), smoke=True) if args.smoke else Retriever.load(strategy)
-    judge = None if args.no_judge else (StubLLM() if args.smoke else LLMClient("judge", model=args.judge_model))
+    if args.no_judge:
+        judge = None
+    elif args.nli:
+        from phase2_rag.verify_claims import NLIVerifier
+
+        class _StubNLI:
+            model_name, threshold = "stub-nli", 0.5
+
+            def entail_probs(self, pairs):
+                return [0.9] * len(pairs)
+
+        judge = NLIJudge(_StubNLI() if args.smoke else NLIVerifier())
+    else:
+        judge = StubLLM() if args.smoke else LLMClient("judge", model=args.judge_model)
     try:
         final, stats = assemble(records, chunks, retriever, judge, cfg, args.smoke)
     except QuotaExhausted as e:
@@ -744,6 +775,7 @@ def main() -> None:
     a = sub.add_parser("assemble")
     a.add_argument("--smoke", action="store_true")
     a.add_argument("--no-judge", action="store_true")
+    a.add_argument("--nli", action="store_true", help="validate claims with the local NLI cross-encoder instead of an LLM judge (no API quota)")
     a.add_argument("--judge-model", default=None)
     r = sub.add_parser("apply-review")
     r.add_argument("--csv", required=True)
