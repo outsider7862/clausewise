@@ -474,7 +474,14 @@ class NLIJudge:
     def supported_fraction(self, gold_chunks: list[Chunk], target: dict) -> float | None:
         from phase2_rag.verify_claims import verify_answer
 
-        return verify_answer(self.verifier, target, {c.chunk_id: c.text for c in gold_chunks})["supported_frac"]
+        texts = {c.chunk_id: c.text for c in gold_chunks}
+        # Conditions and exceptions restate the policy and are checked strictly. The free-form answer sentence mixes the policy with the user's
+        # scenario ("If you win the dispute, ..."), which an NLI model scores as neutral even when it is right, so it is checked only when
+        # there is nothing else to check (informational answers with empty condition lists). The hand-verified validation split covers the rest.
+        res = verify_answer(self.verifier, {**target, "answer": ""}, texts)
+        if res["n_claims"] == 0:
+            res = verify_answer(self.verifier, target, texts)
+        return res["supported_frac"]
 
 
 def supported_fraction(judge, gold_chunks: list[Chunk], target: dict) -> float | None:

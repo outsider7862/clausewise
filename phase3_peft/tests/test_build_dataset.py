@@ -145,3 +145,20 @@ def test_memo_client_reuses_answers_cached_under_another_model(tmp_path):
     r = m.complete("p1", "sys", json_mode=True, temperature=0.4)
     assert r.text == "cached by a" and inner.calls == 0 and m.last_model == "model-a" and inner.model == "model-b"  # the client's own model is restored
     assert bd.MemoClient(inner, tmp_path / "memo.jsonl").memo  # and the hit was persisted in the memo
+
+
+def test_nli_judge_checks_conditions_and_exceptions_and_ignores_the_answer_sentence_unless_alone():
+    class V:
+        model_name, threshold = "stub", 0.5
+
+        def entail_probs(self, pairs):
+            return [0.9 if "within 30 days" in h else 0.01 for _, h in pairs]
+
+    chunk = SimpleNamespace(chunk_id="a_Chunk1", text="Returns are accepted within 30 days of delivery.")
+    j = bd.NLIJudge(V())
+    t = {"eligibility": "Yes", "answer": "If you are lucky you may return it [a_Chunk1].", "conditions": ["Returns are accepted within 30 days [a_Chunk1]"],
+         "exceptions": [], "citations": ["a_Chunk1"]}
+    assert j.supported_fraction([chunk], t) == 1.0  # the odd answer sentence is not what is checked
+    only_answer = {**t, "conditions": [], "answer": "Returns are accepted within 30 days [a_Chunk1]."}
+    assert j.supported_fraction([chunk], only_answer) == 1.0  # nothing else to check, so the answer is checked
+    assert j.supported_fraction([chunk], {**only_answer, "answer": "Refunds take a year to arrive [a_Chunk1]."}) == 0.0
