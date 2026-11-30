@@ -56,9 +56,11 @@ neither includes zero.
 ![The Gradio app answering a return question with the LoRA adapter](docs/demo_answer.jpg)
 
 The app (`python -m app.gradio_app --adapter PATH --share`) answers with a verdict badge, conditions, exceptions and cited
-chunks, shows the retrieved chunks with their scores, and flags claims that the cited text does not support. It switches between
-Base and LoRA, dense, BM25 and hybrid retrieval, k, and the refusal threshold tau. Out-of-scope questions are refused either
-before the model runs (best cosine below tau) or by the model itself. The screenshot is a real run on Colab with the trained adapter.
+chunks, shows the retrieved chunks with their similarity to the question, and flags claims that the cited text does not support.
+A switch in the question box turns the LoRA adapter on or off (off runs the same weights as the base model), example questions run
+with one click, and a collapsed settings panel holds the retrieval mode (dense, BM25 or hybrid), k, the refusal threshold tau, the
+repair retry and claim verification. Out-of-scope questions are refused either before the model runs (best cosine below tau) or by
+the model itself. The screenshot is a real run on Colab with the trained adapter.
 
 ## Architecture
 
