@@ -53,7 +53,7 @@ def test_answer_is_rendered_with_badge_chips_conditions_and_claim_flags():
     c = g.render_claims(res)
     assert "claims supported" in c and "NOT supported" in c and "&#10003;" in c  # one claim passes, one is flagged
     ch = g.render_chunks(res, a.text)
-    assert ch.count("cited") >= 2 and "#1 acme-returns_Chunk1" in ch
+    assert ch.count("cited") >= 2 and "#1</span>" in ch and "acme-returns_Chunk1</span>" in ch
 
 
 def test_gate_refusal_skips_the_model_and_explains_it():
