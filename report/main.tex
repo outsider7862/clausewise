@@ -1,0 +1,237 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Clausewise: A Grounded, Citation-Verified Policy Assistant with Transformers Built from Scratch, Hybrid RAG and QLoRA}
+
+\author{\IEEEauthorblockN{Akram Khan}
+\IEEEauthorblockA{Faculty of Computer Science and Engineering, GIK Institute of Engineering Sciences and Technology\\
+DS-462 Generative AI with LLMs, semester project (Track 2: Legal and Policy Compliance Assistant)}}
+
+\maketitle
+
+\begin{abstract}
+Consumer terms, refund policies and warranties are long, and a wrong answer about them costs the user money. Clausewise answers questions over 29 such documents with a structured verdict (Yes, No, Conditional, NotApplicable, InsufficientEvidence), the conditions and exceptions that apply, and citations to the exact policy chunks. The project has three parts: three small Transformers written from scratch in PyTorch (encoder, decoder, encoder--decoder), a retrieval-augmented pipeline with two levels of refusal, and a QLoRA adapter for Qwen2.5-1.5B-Instruct. On a hand-verified 45-question test set, the adapter raises schema compliance from 0.757 to 0.973, eligibility accuracy from 0.267 to 0.489, correct refusals from 0.80 to 1.00, and judged exception recall from 0.091 to 0.361. Overall accuracy remains low, and we trace the remaining failures to specific causes: retrieval that succeeds while the model misreads the clause, verdicts that contradict the answer text, and claims attached to chunks that do not contain them.
+\end{abstract}
+
+\section{Introduction}
+A policy question such as ``I opened a Daraz item 10 days ago, can I return it?'' needs the right document, the right clause, and the exceptions to that clause. We target exactly these three things and measure them separately: eligibility accuracy, exact-citation precision, and recall of the exceptions a correct answer must mention. The system is built for a free Colab T4 (16~GB, no bf16), so every choice is sized for that budget.
+
+\textbf{Contributions.} (i) Three Transformer variants implemented without library attention or tokenizer code, with causal-leakage and padding-invariance tests. (ii) A RAG pipeline with section-level gold labels, so chunking ablations never invalidate the benchmark, and a retrieval gate tuned on a separate dev set. (iii) A QLoRA dataset built from real retriever contexts, validated by schema, citation and NLI checks, and an ablation in which Base and LoRA share every component except the adapter. (iv) Claim-level citation verification with a local NLI model, and a Gradio demo. All numbers below are produced by code and stored under \texttt{results/} in the repository.
+
+\section{System Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. A question is embedded and matched against the chunk index by dense retrieval (BAAI/bge-small-en-v1.5~\cite{bge}) and BM25, fused with reciprocal rank fusion (RRF~\cite{rrf}, $k{=}60$), in the usual retrieve-then-generate setting~\cite{rag}. If the best cosine similarity is below $\tau$, the system returns a fixed ``insufficient evidence'' object without calling the model. Otherwise the top-4 chunks, each prefixed with its id, company, policy type and section path, go into a context-only prompt. The generator is Qwen2.5-1.5B-Instruct~\cite{qwen25}, optionally with the LoRA adapter, decoded greedily. The output is parsed and schema-validated, cited ids that were not retrieved are stripped and counted, and an NLI cross-encoder checks each claim against the chunks it cites. Evaluation runs use no repair retries, so reported validity is the raw behaviour of the model.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, node distance=5mm and 7mm,
+  box/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=gray!8},
+  gate/.style={draw, diamond, aspect=2.2, inner sep=1pt, align=center, fill=orange!15},
+  resbox/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=blue!8},
+  fallbox/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=red!10},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (q) {Question};
+\node[box, right=of q] (r) {Hybrid retrieval\\dense bge-small\,+\,BM25\\RRF, top-$k$};
+\node[gate, right=of r] (g) {best cosine\\$\geq\tau$?};
+\node[box, right=of g] (p) {Context-only\\prompt with\\chunk ids};
+\node[box, right=of p] (m) {Qwen2.5-1.5B\\(+\,LoRA adapter)\\greedy};
+\node[box, right=of m] (v) {JSON parse,\\schema check,\\invented-id strip};
+\node[resbox, right=of v] (a) {Verdict, conditions,\\exceptions, citations};
+\node[fallbox, below=6mm of g] (f) {Fallback: InsufficientEvidence\\(model not called)};
+\node[box, below=6mm of v] (n) {NLI claim check\\vs.\ cited chunks};
+\draw[arr] (q)--(r); \draw[arr] (r)--(g); \draw[arr] (g)--node[above]{yes}(p);
+\draw[arr] (p)--(m); \draw[arr] (m)--(v); \draw[arr] (v)--(a);
+\draw[arr] (g)--node[right]{no}(f);
+\draw[arr] (v)--(n); \draw[arr] (n.east)-|(a.south);
+\node[box, below=6mm of r, xshift=0mm] (i) {Chunk index\\structure-aware\\chunks, 29 docs};
+\draw[arr, dashed] (i)--(r);
+\end{tikzpicture}}
+\caption{Clausewise pipeline. The retrieval gate is the first refusal level; the model's own InsufficientEvidence verdict is the second.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Phase 1: Transformers from Scratch}
+We implemented byte-pair encoding (8k vocabulary), sinusoidal positional encoding, one scaled dot-product multi-head attention module used for self- and cross-attention, Pre-LN blocks, and boolean padding and causal masks applied before the softmax. No \texttt{nn.Transformer}, \texttt{nn.MultiheadAttention} or \texttt{F.scaled\_dot\_product\_attention} is used; the structure follows \cite{vaswani,annotated,mingpt}. All three models use $d_{\text{model}}{=}192$, 4 heads, 3 layers, maximum length 192. Pre-LN was chosen because it is more stable for small models trained quickly. 38 CPU tests cover shapes, causal leakage (changing future tokens must not change earlier outputs), padding invariance, and overfitting a single batch.
+
+The tasks and data are: clause intent classification over five classes (4{,}000 clauses labelled by a teacher LLM from written definitions, including LexGLUE \texttt{unfair\_tos}~\cite{lexglue}), next-token language modelling on clauses (plus LEDGAR provisions), and clause-to-plain-English rewriting (432 human pairs~\cite{manor} and 1{,}463 \emph{synthetic} teacher pairs). Splits are by source document.
+
+\begin{table}[t]
+\caption{Phase 1 test results (brackets: 95\% bootstrap intervals over clauses).}
+\label{tab:p1}
+\centering\small
+\footnotesize
+\begin{tabular}{@{}l p{0.6\columnwidth} r@{}}
+\toprule
+Model & Test result & Params \\
+\midrule
+Encoder (5-class) & acc.\ 0.755 [0.708, 0.796]; macro-F1 0.619 [0.548, 0.682] & 2.87M \\
+Decoder LM & perplexity 60.7 (uniform baseline 8{,}000) & 2.87M \\
+Enc.--dec. & perplexity 41.2; ROUGE-L 0.280 (copy-the-clause baseline 0.322) & 4.65M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.32\textwidth]{enc_loss.png}\hfill
+\includegraphics[width=0.32\textwidth]{dec_loss.png}\hfill
+\includegraphics[width=0.32\textwidth]{s2s_loss.png}
+\caption{Phase 1 train and validation loss: encoder classifier (left), decoder LM (middle), encoder--decoder after denoising pretraining (right). The encoder's validation loss stops improving after about step 300 while training loss keeps falling, which is why early stopping, dropout 0.2, label smoothing and class weights were added after a first run that overfit (macro-F1 0.534).}
+\label{fig:p1}
+\end{figure*}
+
+Table~\ref{tab:p1} and Fig.~\ref{fig:p1} summarise the results. Three findings matter. First, the small Warranty class (54 training, 5 test examples) makes per-class F1 unreliable, and the teacher's labels agree with hand labels on only 36 of 50 spot-checked rows (72\%), so label noise bounds the accuracy we can measure. Second, the decoder's greedy continuations collapse into repetition while sampled ones (temperature 0.8, top-$k$ 40) are fluent but empty, as expected for a 2.9M-parameter model. Third, the encoder--decoder initially ignored its input; BART-style denoising pretraining on the clause pool lowered test perplexity from 76.7 to 41.2 and raised the ROUGE-L between output and source from 0.213 to 0.330. It still falls short of the copy-the-clause baseline (0.322 vs.\ 0.280), and ROUGE-L cannot separate a faithful simplification from a copy.
+
+\section{Phase 2: Retrieval and Grounding}
+\textbf{Corpus.} 29 public policy documents (Pakistani and global companies; HTML and PDF), 1{,}123 sections, about 201k words. Five of 34 candidates were excluded and recorded. Ids are stable: \texttt{section\_id} is \texttt{<doc>/<clause or heading>} and \texttt{chunk\_id} is \texttt{<doc>\_Chunk<k>}. Benchmark gold labels are at the \emph{section} level, so changing the chunking cannot invalidate them.
+
+\textbf{Benchmark.} 45 test questions (25 eligibility, 10 informational, 10 should-refuse; 7 depend on an exception clause, 3 on telling two companies apart) and 15 separate dev questions. Questions were drafted by a teacher model, screened by a second model family, then verified and corrected by hand; evaluation refuses unverified rows. The refusal threshold was tuned on dev only.
+
+\textbf{Retrieval ablation.} We compared fixed 256-token, fixed 512-token and structure-aware chunking across dense, BM25 and hybrid retrieval (Table~\ref{tab:ret}). Structure-aware chunks are best in every mode and 512-token chunks are worst. Dense retrieval was ahead of hybrid by 0.03 MRR, which is within noise for 35 questions, so we kept hybrid, the pipeline's configured default, in the generation experiments. Dense retrieval would have been an equally defensible choice, and we did not rerun generation with it.
+
+\begin{table}[t]
+\caption{Retrieval, 35 answerable test questions, section level.}
+\label{tab:ret}
+\centering\small
+\footnotesize
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Chunking & Mode & MRR & R@1 & R@3 & R@8 \\
+\midrule
+fixed 256 & dense & .623 & .514 & .743 & .757 \\
+fixed 256 & BM25 & .422 & .343 & .486 & .600 \\
+fixed 256 & hybrid & .578 & .514 & .629 & .714 \\
+fixed 512 & dense & .440 & .329 & .557 & .586 \\
+fixed 512 & BM25 & .374 & .286 & .443 & .557 \\
+fixed 512 & hybrid & .495 & .414 & .557 & .586 \\
+structure & dense & \textbf{.655} & \textbf{.543} & \textbf{.743} & \textbf{.871} \\
+structure & BM25 & .491 & .371 & .571 & .771 \\
+structure & hybrid & .622 & .514 & .686 & .857 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Refusal gate.} On the dev set the sweep (Fig.~\ref{fig:tau}) selected $\tau{=}0.68$: refusal precision 1.00 and recall 0.80 with no answerable dev question refused. The margin is thin (one answerable dev question scores 0.686) and it transferred imperfectly: on the test set the gate refused 8 questions, 6 correctly and 2 answerable ones wrongly.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{tau_sweep.png}
+\caption{Gate threshold sweep on the 15 dev questions: refusal precision and recall against $\tau$.}
+\label{fig:tau}
+\end{figure}
+
+\section{Phase 3: QLoRA Fine-Tuning}
+\textbf{Why adapt.} The base model's error analysis showed three failures: it only answered Yes or refused, it refused with the gold section in its context, and it copied the square brackets of \texttt{[chunk\_id]} into its citations.
+
+\textbf{Dataset.} 424 validated examples (381 train, 43 validation, 40 after review). Each is a real inference prompt: the shared system prompt, four chunks from the Phase 2 retriever (gold forced in, position shuffled) and a teacher-written question and target. Mix: eligibility 201 (Yes 70, No 75, Conditional 56), informational 91, insufficient evidence 90, hard negatives 35, multi-chunk with exceptions 7; the last two are below the planned 15\% and 10\% because the corpus lacked suitable sources. Targets are checked for schema validity, cited ids, a citation on every condition and exception, and claim support by a DeBERTa-v3 NLI cross-encoder~\cite{deberta}; a language-model check removed 26 insufficient-evidence examples whose context did answer the question. Questions with cosine above 0.85 to any benchmark question were dropped. The validation split was checked against source chunks by the project assistant at the author's request (34 confirmed, 6 corrected, 3 dropped); this is not an independent hand check.
+
+\textbf{Configuration.} LoRA~\cite{lora} adds $\Delta W=\tfrac{\alpha}{r}BA$ to each frozen weight with $B$ initialised to zero, so training starts from the base model. Table~\ref{tab:lora} lists the settings. We use $r{=}16$, $\alpha{=}32$ on all attention and MLP projections because the target behaviours (format, verdict calibration, exception listing) span both, and $\alpha/r{=}2$ is a conventional scale. Only $r{=}16$ was trained; an $r{=}8$ comparison was not run, so the choice is justified by convention and memory, not by ablation. The base weights are 4-bit NF4 with double quantization~\cite{qlora} and fp16 compute.
+
+\begin{table}[t]
+\caption{QLoRA configuration and training outcome (\texttt{results/phase3/r16\_a32/}).}
+\label{tab:lora}
+\centering\small
+\footnotesize
+\begin{tabular}{@{}l p{0.58\columnwidth}@{}}
+\toprule
+Setting & Value \\
+\midrule
+Quantization & 4-bit NF4, double quant., fp16 compute \\
+LoRA & $r{=}16$, $\alpha{=}32$, dropout 0.05 \\
+Target modules & q, k, v, o, gate, up, down projections \\
+Trainable parameters & 18.46M (1.18\% of 1.56B) \\
+Optimiser & lr $2\!\times\!10^{-4}$, cosine, 3\% warmup \\
+Epochs / batch & 3 / effective 16 (1 $\times$ 16 accumulation) \\
+Max length / loss & 2048 tokens / assistant tokens only \\
+Steps / time / peak VRAM & 72 / 2{,}151 s / 6.3 GB (T4) \\
+Validation loss & 0.654 before, 0.377 after epoch 1, 0.361 after 2 and 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{qlora_loss.png}
+\caption{QLoRA train and validation loss. Validation loss is flat after epoch 2 while training loss keeps falling; the best checkpoint is from epoch 2.}
+\label{fig:qlora}
+\end{figure}
+
+\section{Evaluation: Base vs.\ LoRA}
+Both conditions run the same weights (the base condition switches the adapter off), the same cached retrieval, prompt, greedy decoding, $\tau{=}0.68$ and no repair retry; only the adapter differs. Table~\ref{tab:main} gives the results on the 45 test questions. Paired bootstrap over questions gives an eligibility-accuracy difference of $+0.222$ (95\% interval [0.111, 0.356]) and a schema-compliance difference of $+0.178$ ([0.067, 0.311]); neither interval includes zero, but both are wide.
+
+\begin{table}[t]
+\caption{Base + RAG vs.\ LoRA + RAG on the test set. Judge rows: \texttt{gemini-3.5-flash-lite}. Claim support: local NLI.}
+\label{tab:main}
+\centering\small
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & Base & LoRA \\
+\midrule
+JSON validity & 1.000 & 1.000 \\
+Schema compliance & 0.757 & 0.973 \\
+Eligibility accuracy (all 45) & 0.267 & 0.489 \\
+Eligibility accuracy (25 eligibility) & 0.160 & 0.360 \\
+Citation precision / recall & 0.517 / 0.650 & 0.655 / 0.594 \\
+Invented-id rate (strict) & 0.324 & 0.034 \\
+Correct refusal (10 should-refuse) & 0.800 & 1.000 \\
+False refusal (35 answerable) & 0.429 & 0.086 \\
+Exception recall (judge, 11 / 12 q.) & 0.091 & 0.361 \\
+Faithfulness (judge, 32 / 33 answers) & 0.594 & 0.790 \\
+Claims supported by NLI (30 / 74 claims) & 0.300 & 0.365 \\
+ROUGE-L vs.\ gold answer & 0.265 & 0.343 \\
+Mean latency per question (s) & 2.5 & 6.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{confusion_matrices.png}
+\caption{Gold vs.\ predicted verdict on the 45 test questions. Base answers only Yes or refuses; LoRA uses all five verdicts but confuses No and Conditional.}
+\label{fig:cm}
+\end{figure*}
+
+The adapter's clearest gains are in format and refusal: bracket-copying disappears (strict invented-id rate 32.4\% $\to$ 3.4\%, schema failures 9 $\to$ 1), all 10 should-refuse questions are refused, and false refusals fall from 15 to 3. The base model gives only Yes (20 times) or refuses (15 times), with 4 of its 20 verdicts correct; the adapter uses all five verdicts, with 12 of 32 correct (Fig.~\ref{fig:cm}). Citation recall fell slightly because the adapter cites fewer chunks. Latency rose 2.7$\times$ because the adapter runs unmerged and the answers are longer.
+
+\section{Error Analysis}
+Failure buckets are generated automatically (\texttt{error\_analysis.md}); we discuss the causes we could verify against the records.
+
+\textbf{Retrieval is not the bottleneck for verdict errors.} The gold section is in the top-4 for 26 of 35 answerable questions, and 9 of the base model's 15 false refusals had it in view. For \emph{t-012} (``I don't agree with Careem's Terms, but can I still browse the platform?'', gold No) the gold chunk is rank 1 at cosine 0.83, yet LoRA answers Yes, reasoning that access ``constitutes agreement''. The clause says that access \emph{implies} acceptance, so a user who rejects the terms must not access; the model read the consequence as a permission. This is a comprehension failure at 1.5B parameters, and it is invisible to every retrieval metric.
+
+\textbf{The verdict can contradict the answer.} For \emph{t-004} (``I bought a Verizon phone 10 days ago, can I return it?'', gold Yes), LoRA cites the right chunk and writes that Verizon devices have a 30-day window, ``longer than the 14-day window for most Best Buy purchases'', yet its verdict is No. The schema asks for the verdict before the answer text, so the verdict token cannot use the reasoning that follows. We have not tested a reordered schema, so this is a hypothesis consistent with the record, not a proven cause. The question also never names Best Buy, which makes it a hard retrieval case in itself.
+
+\textbf{Citations can attach to chunks that do not contain the claim.} For \emph{t-006} (digital download from Daraz, gold Conditional, with the exception that digital goods are excluded from the money-back guarantee), LoRA answers No and cites \texttt{daraz-returns\_Chunk1} for a ``Quality Check'' requirement. The NLI model scores those claims at 0.003 or below against that chunk. Precision of the \emph{identifier} is high, while support of the \emph{claim} is low: only 27 of 74 LoRA claims (36.5\%) are supported by their cited text, and 6 had no readable citation. Free-form answer sentences contribute most of the misses (11 of 42 supported, against 16 of 30 for conditions), and NLI under-scores correct paraphrases, so this number is a prompt to inspect, not a verdict.
+
+\textbf{The gate cannot see in-domain gaps.} Four should-refuse questions that the corpus does not cover passed the gate at similarities of 0.70--0.73, because cosine similarity measures topical closeness, not answerability. The model refused all four after LoRA; the base model answered Yes to two, including ``Can I pay for a Daraz order with Bitcoin?''.
+
+\section{Limitations}
+The benchmark has 45 test questions, so intervals are wide. Teacher labels are noisy: about 4 of 20 sampled eligibility rows needed another verdict, and the training set was not reviewed row by row. The judge is a small model and scored only 11--12 exception questions and 32--33 answers per condition, on slightly different sets. Teachers for the dataset were a mix of three models because of free-tier quotas. Only one adapter size was trained. Informational questions are labelled NotApplicable only 3 of 10 times. The corpus is 29 documents, and several PDFs are browser prints whose page number is always 1, so \texttt{section\_id} is the citation anchor. Phase 1 models are tiny and their simplification outputs are sometimes garbled.
+
+\section{Conclusion}
+Fine-tuning a 1.5B model on 381 validated, retriever-shaped examples fixes the format and refusal failures of the base model and lifts exception coverage and faithfulness, but verdict accuracy is still 0.489. The remaining errors are specific: clause comprehension, verdict-before-reasoning ordering, and citations that name a chunk without being supported by it. The next steps we would test are a schema that places the answer text before the verdict, a larger or stronger teacher for the training labels, and an $r{=}8$ versus $r{=}16$ comparison.
+
+\begin{thebibliography}{99}
+\bibitem{vaswani} A. Vaswani et al., ``Attention is all you need,'' in \emph{Proc. NeurIPS}, 2017.
+\bibitem{annotated} A. Rush, ``The Annotated Transformer,'' Harvard NLP, 2018.
+\bibitem{mingpt} A. Karpathy, ``minGPT,'' GitHub repository, 2020.
+\bibitem{lora} E. J. Hu et al., ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
+\bibitem{qlora} T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \emph{Proc. NeurIPS}, 2023.
+\bibitem{qwen25} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+\bibitem{rag} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{Proc. NeurIPS}, 2020.
+\bibitem{rrf} G. V. Cormack, C. L. A. Clarke, and S. B\"uttcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' in \emph{Proc. SIGIR}, 2009.
+\bibitem{bge} S. Xiao et al., ``C-Pack: Packaged resources to advance general Chinese embedding,'' arXiv:2309.07597, 2023.
+\bibitem{lexglue} I. Chalkidis et al., ``LexGLUE: A benchmark dataset for legal language understanding in English,'' in \emph{Proc. ACL}, 2022.
+\bibitem{manor} L. Manor and J. J. Li, ``Plain English summarization of contracts,'' in \emph{Proc. NLLP Workshop}, 2019.
+\bibitem{deberta} P. He, J. Gao, and W. Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing,'' in \emph{Proc. ICLR}, 2023.
+\end{thebibliography}
+
+\end{document}
