@@ -119,6 +119,15 @@ def company_named(question: str, company: str) -> bool:
     return company.lower() in q or company.lower().split()[0] in q
 
 
+PLACEHOLDERS = {"", "none", "na", "nil", "noexceptions", "noexception", "noconditions", "nocondition", "notapplicable", "nothing", "noneapply", "nonestated"}
+
+
+def is_placeholder(item: str) -> bool:
+    """True for an 'empty' list entry such as "None.", "N/A [x_Chunk1]" or "[] [x_Chunk1]"."""
+    bare = re.sub(r"\[[a-z0-9][a-z0-9-]*_Chunk\d+\]", "", item)
+    return re.sub(r"[\[\]\s.\-,;:()]", "", bare).lower() in PLACEHOLDERS
+
+
 def validate_target(obj: dict | None, category: str, target: str, allowed_ids: list[str], company: str, question: str) -> tuple[dict | None, str, bool]:
     """Check a teacher output for an answerable example. Returns (clean target or None, drop reason or "ok", citations_repaired).
 
@@ -138,6 +147,8 @@ def validate_target(obj: dict | None, category: str, target: str, allowed_ids: l
     problems = validate(t)
     if problems:
         return None, "schema:" + problems[0].split(":")[0], False
+    for f in ("conditions", "exceptions"):  # teachers sometimes write "None [id]" or "[] [id]" for an empty list: that is not a condition
+        t[f] = [c for c in t[f] if not is_placeholder(c)]
     if t["eligibility"] != target:
         return None, "wrong_verdict", False
     for text in [t["answer"]] + t["conditions"] + t["exceptions"]:

@@ -172,3 +172,14 @@ def test_single_source_example_gets_its_missing_condition_citation_added():
     assert t["answer"].endswith("[acme-returns_Chunk1]") and t["citations"] == ["acme-returns_Chunk1"]
     two = bd.validate_target(obj, "eligibility", "Yes", IDS, "Acme", obj["question"])
     assert two[1] == "condition_without_citation"  # with two possible sources the citation is not guessed
+
+
+def test_placeholder_conditions_and_exceptions_are_removed():
+    for text in ("None.", "None [acme-returns_Chunk1]", "[] [acme-returns_Chunk1]", "N/A", "No exceptions apply [acme-returns_Chunk1]"):
+        assert bd.is_placeholder(text), text
+    assert not bd.is_placeholder("Items must be unused [acme-returns_Chunk1]")
+    obj = good(exceptions=["None. [acme-returns_Chunk1]", "Final sale items excluded [acme-returns_Chunk2]"])
+    t, reason, _ = check(obj)
+    assert reason == "ok" and t["exceptions"] == ["Final sale items excluded [acme-returns_Chunk2]"]
+    t2, reason2, _ = check(good(exceptions=["[] [acme-returns_Chunk1]"]))
+    assert reason2 == "ok" and t2["exceptions"] == []
