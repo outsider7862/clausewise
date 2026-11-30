@@ -14,7 +14,7 @@ Compliance Assistant. Author: Akram Khan.
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
 | Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Built and evaluated for the base model on a hand-verified benchmark (results below) |
-| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Dataset built, adapter trained, ablation run on the test set; judge-scored metrics pending (results below) |
+| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Dataset built, adapter trained, ablation run on the test set, including judge-scored metrics (results below) |
 | Evaluation benchmark (45 test and 15 dev questions) | Built, hand-verified and used |
 | Gradio app, claim-level citation verification | Built and run on Colab with the adapter; claim support rates for both conditions below |
 
@@ -22,7 +22,7 @@ Compliance Assistant. Author: Akram Khan.
 
 Same 45 hand-verified test questions, same cached retrieval (structure-aware chunks, hybrid, k=4), same prompt, greedy
 decoding and tau = 0.68. Only the adapter differs: the base condition runs the same weights with the adapter switched off.
-Source: `results/phase3/ablation_r16_a32_test.md` (judge-scored rows are pending; see the limitations).
+Source: `results/phase3/ablation_r16_a32_test.md` (the judge rows were scored by `gemini-3.5-flash-lite` on the questions each condition answered; see the limitations).
 
 | Metric | Base + RAG | LoRA + RAG |
 |---|---|---|
@@ -36,9 +36,10 @@ Source: `results/phase3/ablation_r16_a32_test.md` (judge-scored rows are pending
 | Correct-refusal rate (10 should-refuse) | 0.800 | 1.000 |
 | False-refusal rate (35 answerable) | 0.429 | 0.086 |
 | ROUGE-L vs gold answer | 0.265 | 0.343 |
-| Mean latency per question (s) | 2.4 | 6.5 |
+| Mean latency per question (s) | 2.5 | 6.7 |
 | Claims supported by their cited text (local NLI; 30 claims checked for Base, 74 for LoRA) | 0.300 | 0.365 |
-| Exception recall, faithfulness (judge) | TBD | TBD |
+| Exception recall (judge; 11 and 12 questions scored) | 0.091 | 0.361 |
+| Faithfulness (judge; 32 and 33 answers scored) | 0.594 | 0.790 |
 
 The claim-support row comes from `results/phase3/r16_a32_{base,peft}_test_nli.json`: every claim of every answered question is
 scored against the chunks it cites by `cross-encoder/nli-deberta-v3-base` (threshold 0.5). It is a proxy, not a verdict: the two
@@ -344,13 +345,16 @@ second epoch while the training loss keeps falling, so the best checkpoint is fr
   unanswerable questions that passed the retrieval gate were all refused by the model; the base answered Yes to two of them.
 - Citations: the bracket-copying error is gone (strict invented-id rate 32.4% to 3.4%; schema failures 9 to 1). Citation precision rose
   but citation recall fell slightly (0.650 to 0.594): the adapter cites fewer chunks.
+- Exceptions and faithfulness: judged exception recall rises from 0.091 to 0.361 and faithfulness from 0.594 to 0.790, the clearest
+  gain after refusals, though on small judged samples.
 - Still weak: informational questions are labelled NotApplicable only 3 of 10 times (base 0), and Conditional questions are mostly
   mislabelled. Overall eligibility accuracy is 0.489, well below a usable level.
 
 **Limitations (Phase 3).** The training data is teacher-written and only partly checked; label noise on verdicts (about 4 of 20 sampled
-eligibility rows needed a different verdict) probably limits the Yes/No/Conditional gains. Latency rose from 2.4 s to 6.5 s per
-question: the adapter is run unmerged and the answers are longer. Judge-scored exception recall and faithfulness were not computed
-because the free-tier judge quota was exhausted; they are marked TBD. The 45-question benchmark gives wide confidence intervals, only one
+eligibility rows needed a different verdict) probably limits the Yes/No/Conditional gains. Latency rose from 2.5 s to 6.7 s per
+question: the adapter is run unmerged and the answers are longer. The judge-scored exception recall and faithfulness come from a small
+judge (`gemini-3.5-flash-lite`) and cover only the 11 to 12 questions with gold exceptions and the 32 to 33 answers each condition
+produced, so the two conditions are scored on slightly different sets; treat the gaps as indicative. The 45-question benchmark gives wide confidence intervals, only one
 adapter configuration (r=16) was trained, and the r=8 ablation was not run.
 
 ## Reproduce Phase 1 on Colab
