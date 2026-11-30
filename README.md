@@ -16,7 +16,7 @@ Compliance Assistant. Author: Akram Khan.
 | Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Built and evaluated for the base model on a hand-verified benchmark (results below) |
 | Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Dataset built, adapter trained, ablation run on the test set; judge-scored metrics pending (results below) |
 | Evaluation benchmark (45 test and 15 dev questions) | Built, hand-verified and used |
-| Gradio app, claim-level citation verification | Claim verifier written and used for dataset validation; Gradio app not started |
+| Gradio app, claim-level citation verification | Built and run on Colab with the adapter; claim support rates for both conditions below |
 
 ## Headline results: Base vs LoRA
 
@@ -37,7 +37,14 @@ Source: `results/phase3/ablation_r16_a32_test.md` (judge-scored rows are pending
 | False-refusal rate (35 answerable) | 0.429 | 0.086 |
 | ROUGE-L vs gold answer | 0.265 | 0.343 |
 | Mean latency per question (s) | 2.4 | 6.5 |
+| Claims supported by their cited text (local NLI; 30 claims checked for Base, 74 for LoRA) | 0.300 | 0.365 |
 | Exception recall, faithfulness (judge) | TBD | TBD |
+
+The claim-support row comes from `results/phase3/r16_a32_{base,peft}_test_nli.json`: every claim of every answered question is
+scored against the chunks it cites by `cross-encoder/nli-deberta-v3-base` (threshold 0.5). It is a proxy, not a verdict: the two
+conditions answer different questions (Base refuses far more often, so fewer claims are checked), and 12 of Base's 30 claims
+had no readable citation at all, which counts as unsupported. Free-form answer sentences score low even when correct; the
+conditions and exceptions are the more reliable signal.
 
 Paired bootstrap over the 45 questions (LoRA minus base): eligibility accuracy +0.222, 95% interval [0.111, 0.356]; schema
 compliance (counting gated refusals as compliant) +0.178, [0.067, 0.311]. With 45 questions these intervals are wide, but
@@ -45,11 +52,26 @@ neither includes zero.
 
 ## Demo
 
-TBD (screenshot or GIF of the Gradio app once it exists).
+![The Gradio app answering a return question with the LoRA adapter](docs/demo_answer.jpg)
+
+The app (`python -m app.gradio_app --adapter PATH --share`) answers with a verdict badge, conditions, exceptions and cited
+chunks, shows the retrieved chunks with their scores, and flags claims that the cited text does not support. It switches between
+Base and LoRA, dense, BM25 and hybrid retrieval, k, and the refusal threshold tau. Out-of-scope questions are refused either
+before the model runs (best cosine below tau) or by the model itself. The screenshot is a real run on Colab with the trained adapter.
 
 ## Architecture
 
-TBD (diagram of the retrieval, generation and guardrail pipeline once Phase 2 exists).
+```mermaid
+flowchart LR
+    Q[Question] --> R[Retrieve: bge-small dense + BM25, fused with RRF, top-k]
+    R --> G{Best cosine >= tau?}
+    G -- no --> F[Fallback: InsufficientEvidence, model not called]
+    G -- yes --> P[Prompt: context-only rules, chunks with ids]
+    P --> M[Qwen2.5-1.5B-Instruct, optional LoRA adapter]
+    M --> V[Parse JSON, validate schema, drop invented chunk ids]
+    V --> N[Claim check: NLI against cited chunks]
+    N --> A[Verdict, conditions, exceptions, citations]
+```
 
 ---
 
