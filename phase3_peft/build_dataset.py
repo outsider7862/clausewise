@@ -150,12 +150,25 @@ def validate_target(obj: dict | None, category: str, target: str, allowed_ids: l
         inline_all += INLINE_CITATION.findall(text)
     if any(i not in allowed_ids for i in inline_all + t["citations"]):
         return None, "cites_unknown_id", False
+    added = False
+    if len(allowed_ids) == 1:  # one source excerpt: a missing citation on a condition or exception can only mean that excerpt, so add it
+        for f in ("conditions", "exceptions"):
+            fixed = [c if INLINE_CITATION.search(c) else f"{c.rstrip()} [{allowed_ids[0]}]" for c in t[f]]
+            added = added or fixed != t[f]
+            t[f] = fixed
+        if not inline_all and (t["conditions"] or t["exceptions"] or t["answer"].strip()):
+            t["answer"] = f"{t['answer'].rstrip()} [{allowed_ids[0]}]"
+            inline_all = [allowed_ids[0]]
+            added = True
     if any(not INLINE_CITATION.search(c) for c in t["conditions"] + t["exceptions"]):
         return None, "condition_without_citation", False
+    inline_all = []
+    for text in [t["answer"]] + t["conditions"] + t["exceptions"]:
+        inline_all += INLINE_CITATION.findall(text)
     if not inline_all:
         return None, "no_inline_citation", False
     ordered = list(dict.fromkeys(inline_all))
-    repaired = ordered != t["citations"]
+    repaired = added or ordered != t["citations"]
     t["citations"] = ordered
     if category == "multi_exception" and (not t["exceptions"] or len(ordered) < 2):
         return None, "multi_needs_exception_and_two_citations", repaired

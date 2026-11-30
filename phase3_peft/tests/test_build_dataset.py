@@ -162,3 +162,13 @@ def test_nli_judge_checks_conditions_and_exceptions_and_ignores_the_answer_sente
     only_answer = {**t, "conditions": [], "answer": "Returns are accepted within 30 days [a_Chunk1]."}
     assert j.supported_fraction([chunk], only_answer) == 1.0  # nothing else to check, so the answer is checked
     assert j.supported_fraction([chunk], {**only_answer, "answer": "Refunds take a year to arrive [a_Chunk1]."}) == 0.0
+
+
+def test_single_source_example_gets_its_missing_condition_citation_added():
+    obj = good(conditions=["Item unused"], exceptions=["Final sale items excluded"], answer="Yes, within 30 days.", citations=[])
+    t, reason, repaired = bd.validate_target(obj, "eligibility", "Yes", ["acme-returns_Chunk1"], "Acme", obj["question"])
+    assert reason == "ok" and repaired
+    assert t["conditions"] == ["Item unused [acme-returns_Chunk1]"] and t["exceptions"] == ["Final sale items excluded [acme-returns_Chunk1]"]
+    assert t["answer"].endswith("[acme-returns_Chunk1]") and t["citations"] == ["acme-returns_Chunk1"]
+    two = bd.validate_target(obj, "eligibility", "Yes", IDS, "Acme", obj["question"])
+    assert two[1] == "condition_without_citation"  # with two possible sources the citation is not guessed
