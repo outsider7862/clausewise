@@ -41,3 +41,17 @@ def test_uncited_claim_is_checked_against_all_cited_chunks():
     v = Stub(lambda h: 0.9)
     vc.verify_answer(v, {"answer": "Returns take 30 days. Refunds follow after the return [a_Chunk2].", "conditions": [], "exceptions": []}, {"a_Chunk2": "Refunds follow returns."})
     assert v.seen[0][0] == "Refunds follow returns."
+
+
+def test_best_window_of_a_long_chunk_decides_not_the_whole_chunk():
+    long_chunk = "Shipping is free. Returns are accepted within 30 days. Gift cards cannot be returned. Contact support for help."
+    seen = {}
+
+    class Picky(Stub):
+        def entail_probs(self, pairs):
+            seen["n"] = len(pairs)
+            return [0.9 if "within 30 days" in p else 0.05 for p, _ in pairs]
+
+    res = vc.verify_answer(Picky(None), {"answer": "Returns are accepted within 30 days [a_Chunk1].", "conditions": [], "exceptions": []}, {"a_Chunk1": long_chunk})
+    assert seen["n"] == 3 and res["supported_frac"] == 1.0  # three two-sentence windows; one of them entails the claim
+    assert vc.premise_windows("One. Two.") == ["One. Two."]

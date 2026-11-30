@@ -3,7 +3,7 @@
 An answer is split into claims: every sentence of the answer, and every condition and exception. A claim says which chunks it
 cites with inline marks like [daraz-returns_Chunk4]. Each claim is then checked against the text of the chunk(s) it cites:
 
-    premise     the cited chunk text (all cited chunks of that claim joined)
+    premise     every window of two consecutive sentences of the cited chunk(s); the best-scoring window counts
     hypothesis  the claim with its [chunk id] marks removed
     supported   the NLI model's probability of "entailment" is at least `threshold`
 
@@ -76,22 +76,36 @@ class NLIVerifier:
         return out
 
 
-def verify_answer(verifier, answer: dict, chunk_text: dict[str, str]) -> dict:
+def premise_windows(text: str, size: int = 2, max_chars: int = 1500) -> list[str]:
+    """Windows of up to `size` consecutive sentences (stride 1). A claim usually paraphrases one or two sentences of a long policy chunk;
+    an NLI model asked about the whole chunk is diluted by everything else in it. The claim is therefore scored against every window and the
+    best score is kept. A short text comes back as a single window."""
+    sents = [x.strip() for x in re.split(r"(?<=[.!?;:])\s+|\n+", text) if x.strip()]
+    if len(sents) <= size:
+        return [text.strip()[:max_chars]]
+    return [" ".join(sents[i:i + size])[:max_chars] for i in range(len(sents) - size + 1)]
+
+
+def verify_answer(verifier, answer: dict, chunk_text: dict[str, str], window: int = 2) -> dict:
     """Check every claim of `answer` against the chunks it cites. `chunk_text` maps chunk id -> text.
     Returns {"claims": [{claim, cited, source, p_entail, supported}], "supported_frac": float|None, "n_claims": int}."""
     claims = split_claims(answer)
     all_cited = list(dict.fromkeys(i for c in claims for i in c["cited"]))
-    pairs, idx = [], []
+    pairs, owner = [], []  # one pair per (claim, premise window); `owner` maps a pair back to its claim
     for k, c in enumerate(claims):
         ids = [i for i in (c["cited"] or all_cited) if i in chunk_text]
-        if ids:
-            pairs.append(("\n\n".join(chunk_text[i] for i in ids), c["claim"]))
-            idx.append(k)
+        for i in ids:
+            for w in premise_windows(chunk_text[i], window):
+                pairs.append((w, c["claim"]))
+                owner.append(k)
     probs = verifier.entail_probs(pairs) if pairs else []
     for c in claims:
         c["p_entail"], c["supported"] = None, False  # a claim with no readable evidence counts as unsupported
-    for k, p in zip(idx, probs):
-        claims[k]["p_entail"], claims[k]["supported"] = p, p >= verifier.threshold
+    for k, p in zip(owner, probs):
+        if claims[k]["p_entail"] is None or p > claims[k]["p_entail"]:
+            claims[k]["p_entail"] = p  # the best window wins
+    for c in claims:
+        c["supported"] = c["p_entail"] is not None and c["p_entail"] >= verifier.threshold
     return {"claims": claims, "n_claims": len(claims), "supported_frac": (sum(c["supported"] for c in claims) / len(claims)) if claims else None}
 
 
