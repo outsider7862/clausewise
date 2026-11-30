@@ -6,7 +6,7 @@ verdict (Yes / No / Conditional), cite the exact clause, and refuse when the pol
 cover the question.
 
 Course project for DS-462 Generative AI with LLMs, GIK Institute (FCSE). Track 2: Legal and Policy
-Compliance Assistant. Author: Akram Khan.
+Compliance Assistant. Authors: Akram Khan (2023370) and Muhammad Sufyan (2023523).
 
 ## Status
 
@@ -388,4 +388,4 @@ results/phase1/         metrics, plots, sanity checks, tables
 
 ## Author
 
-Akram Khan, GIK Institute of Engineering Sciences and Technology, DS-462.
+Akram Khan (2023370) and Muhammad Sufyan (2023523), GIK Institute of Engineering Sciences and Technology, DS-462.
