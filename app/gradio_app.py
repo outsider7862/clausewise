@@ -30,16 +30,53 @@ from phase2_rag.schema import INLINE_CITATION
 
 log = get_logger("app")
 
-BADGE = {  # eligibility -> (background colour, label)
-    "Yes": ("#1a7f37", "Yes"),
-    "No": ("#cf222e", "No"),
-    "Conditional": ("#9a6700", "Conditional"),
-    "NotApplicable": ("#0969da", "Informational"),
-    "InsufficientEvidence": ("#57606a", "Insufficient evidence"),
+# Interface theme: a black screen, stark white type, one red accent, wide-tracked capitals (a nod to the Samaritan terminal in
+# Person of Interest; CSS only, no assets from the show). Every custom colour is forced with !important so Gradio's own styles cannot wash it out.
+INK, MUTED, RED, AMBER, LINE = "#f2f2f2", "#9a9a9a", "#ff2b2b", "#ffb000", "#2b2b2b"
+BADGE = {  # eligibility -> (colour, label)
+    "Yes": ("#f2f2f2", "Yes"),
+    "No": (RED, "No"),
+    "Conditional": (AMBER, "Conditional"),
+    "NotApplicable": ("#7fb2ff", "Informational"),
+    "InsufficientEvidence": ("#8a8a8a", "Insufficient evidence"),
 }
-CARD = "font-family:sans-serif;background:#ffffff;color:#1f2328!important;border-radius:8px;padding:12px 14px"  # explicit colours: readable in both Gradio themes
-STYLE = "<style>.cw, .cw p, .cw li, .cw b, .cw td, .cw th, .cw div {color:#1f2328!important;} .cw span {color:#0550ae!important;} .cw table, .cw td, .cw th {background:transparent;}</style>"
-CITED_TAG = ' <span style="color:#1f6feb!important;font-weight:600">cited</span>'
+CARD = f"font-family:'Helvetica Neue',Arial,sans-serif;background:#000;color:{INK}!important;border:1px solid {LINE};padding:14px 16px;letter-spacing:0.02em"
+STYLE = (f"<style>.cw, .cw p, .cw li, .cw b, .cw td, .cw th, .cw div {{color:{INK}!important;}} .cw table, .cw td, .cw th {{background:transparent;border-color:{LINE};}} "
+         ".cw {animation:sam-in 0.45s ease-out;} @keyframes sam-in {from {opacity:0;transform:translateY(4px);} to {opacity:1;transform:none;}}</style>")
+LABEL = f"letter-spacing:0.2em;text-transform:uppercase;font-size:0.75em;color:{MUTED}!important"
+CITED_TAG = f' <span style="color:{RED}!important;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;font-size:0.75em">cited</span>'
+HEADER_HTML = (
+    '<div class="sam-head"><svg width="38" height="34" viewBox="0 0 38 34"><polygon points="19,3 35,31 3,31" fill="none" stroke="#ff2b2b" stroke-width="2.6"/></svg>'
+    '<div><div class="sam-title">CLAUSEWISE<span class="sam-cursor">_</span></div>'
+    '<div class="sam-sub">POLICY ANALYSIS SYSTEM &nbsp;//&nbsp; QUERY INTERFACE</div></div></div>'
+    '<div class="sam-note">ANSWERS ARE DERIVED ONLY FROM THE RETRIEVED POLICY TEXT AND CITE THE CHUNKS THEY USE. WHEN THE POLICIES DO NOT COVER A QUESTION, THE SYSTEM REFUSES.</div>')
+CSS = """
+:root, .dark, .gradio-container {
+  --body-background-fill:#000; --background-fill-primary:#000; --background-fill-secondary:#070707;
+  --block-background-fill:#050505; --block-border-color:#2b2b2b; --block-border-width:1px; --block-label-background-fill:#000;
+  --body-text-color:#f2f2f2; --body-text-color-subdued:#9a9a9a; --block-label-text-color:#9a9a9a; --block-title-text-color:#9a9a9a;
+  --input-background-fill:#000; --input-border-color:#2b2b2b; --input-border-color-focus:#ff2b2b;
+  --border-color-primary:#2b2b2b; --border-color-accent:#ff2b2b; --color-accent:#ff2b2b; --color-accent-soft:#1a0000;
+  --button-primary-background-fill:#ff2b2b; --button-primary-background-fill-hover:#ff5a5a; --button-primary-text-color:#000;
+  --button-primary-border-color:#ff2b2b; --button-secondary-background-fill:#000; --button-secondary-text-color:#f2f2f2;
+  --button-secondary-border-color:#3a3a3a; --slider-color:#ff2b2b; --checkbox-background-color-selected:#ff2b2b;
+  --checkbox-border-color-selected:#ff2b2b; --radio-circle:#ff2b2b; --table-even-background-fill:#000; --table-odd-background-fill:#070707;
+  --radius-xs:0; --radius-sm:0; --radius-md:0; --radius-lg:0; --radius-xl:0; --shadow-drop:none; --shadow-drop-lg:none;
+}
+body, .gradio-container { background:#000 !important; font-family:'Helvetica Neue', Arial, sans-serif !important; }
+.gradio-container label span, .gradio-container .block-title, .gradio-container .label-wrap span { text-transform:uppercase; letter-spacing:0.16em; font-size:0.74rem !important; }
+.gradio-container button.primary { text-transform:uppercase; letter-spacing:0.28em; font-weight:700; }
+.gradio-container .tab-nav button, .gradio-container [role=tab] { text-transform:uppercase; letter-spacing:0.18em; font-size:0.78rem; }
+.gradio-container [role=tab][aria-selected=true] { color:#ff2b2b !important; border-color:#ff2b2b !important; }
+textarea, input[type=text] { font-family:'Courier New', monospace !important; }
+.sam-head { display:flex; align-items:center; gap:16px; margin:8px 0 4px; }
+.sam-title { font-size:2.1rem; font-weight:300; letter-spacing:0.5em; color:#f2f2f2; }
+.sam-sub { font-size:0.72rem; letter-spacing:0.38em; color:#9a9a9a; margin-top:2px; }
+.sam-cursor { color:#ff2b2b; animation:sam-blink 1.1s steps(1) infinite; }
+@keyframes sam-blink { 50% { opacity:0; } }
+.sam-note { font-size:0.68rem; letter-spacing:0.2em; color:#7a7a7a; border-top:1px solid #2b2b2b; border-bottom:1px solid #2b2b2b; padding:8px 0; margin:10px 0 14px; }
+footer { opacity:0.35; }
+"""
 EXAMPLES = [
     ["I bought a Samsung refrigerator 10 days ago. Can I return it, and will I be charged a fee?"],  # normal
     ["I bought a gift card at Walmart. Can I return it for a refund?"],  # exception-clause case
@@ -94,7 +131,7 @@ def outcome(rec: dict, tau: float | None) -> tuple[str, str]:
 
 
 # ------------------------------------------------------------------------------------------------ rendering (pure, tested)
-CHIP = '<span style="background:#ddf4ff;border-radius:4px;padding:0 4px;font-size:0.85em">{}</span>'
+CHIP = f'<span style="border:1px solid #8a8a8a;padding:0 5px;font-size:0.8em;font-family:\'Courier New\',monospace;color:#d8d8d8!important">{{}}</span>'
 
 
 def _cite_chips(text: str) -> str:
@@ -104,27 +141,27 @@ def _cite_chips(text: str) -> str:
 
 def render_verdict(result: dict) -> str:
     if "error" in result:
-        return f'<div style="color:#cf222e!important">{html.escape(result["error"])}</div>'
+        return f'<div style="color:{RED}!important;letter-spacing:0.12em">{html.escape(result["error"])}</div>'
     rec, (kind, why) = result["rec"], result["outcome"]
     final = rec["final"]
-    colour, label = BADGE.get(final["eligibility"], ("#57606a", final["eligibility"]))
+    colour, label = BADGE.get(final["eligibility"], (MUTED, final["eligibility"]))
     parts = [
         STYLE + f'<div class="cw" style="{CARD}">',
-        f'<span style="background:{colour};color:#fff!important;border-radius:14px;padding:4px 14px;font-weight:600;font-size:1.05em">{html.escape(label)}</span>',
-        f' <span style="color:#57606a!important;font-size:0.85em">{html.escape(result["model"])} &middot; {result["seconds"]:.1f}s</span>',
-        f'<p style="margin:10px 0">{_cite_chips(final["answer"])}</p>',
+        f'<span style="border:1px solid {colour};color:{colour}!important;padding:3px 14px;letter-spacing:0.24em;text-transform:uppercase;font-weight:600;font-size:0.9em">{html.escape(label)}</span>',
+        f' <span style="color:{MUTED}!important;font-size:0.78em;letter-spacing:0.12em;text-transform:uppercase">{html.escape(result["model"])} &middot; {result["seconds"]:.1f}s</span>',
+        f'<p style="margin:14px 0;line-height:1.55">{_cite_chips(final["answer"])}</p>',
     ]
     if kind in ("gate", "model_refused", "degraded"):
-        parts.append(f'<div style="border-left:4px solid {colour};background:#f6f8fa;padding:8px 12px;margin:8px 0">{html.escape(why)}</div>')
+        parts.append(f'<div style="border-left:3px solid {colour};background:#0b0b0b;padding:8px 12px;margin:8px 0">{html.escape(why)}</div>')
     else:
-        parts.append(f'<div style="color:#57606a!important;font-size:0.85em;margin-bottom:6px">{html.escape(why)}</div>')
+        parts.append(f'<div style="color:{MUTED}!important;font-size:0.8em;margin-bottom:8px">{html.escape(why)}</div>')
     for title, items in (("Conditions", final["conditions"]), ("Exceptions", final["exceptions"])):
         if items:
-            parts.append(f'<b>{title}</b><ul style="margin:4px 0 10px 18px">' + "".join(f"<li>{_cite_chips(x)}</li>" for x in items) + "</ul>")
+            parts.append(f'<b style="{LABEL}">{title}</b><ul style="margin:6px 0 12px 18px">' + "".join(f"<li>{_cite_chips(x)}</li>" for x in items) + "</ul>")
     if final["citations"]:
-        parts.append("<b>Cited</b> " + " ".join(f'<span style="background:#ddf4ff;border-radius:4px;padding:1px 6px;font-size:0.85em">{html.escape(c)}</span>' for c in final["citations"]))
+        parts.append(f'<b style="{LABEL}">Cited</b> ' + " ".join(CHIP.format(html.escape(c)) for c in final["citations"]))
     if rec.get("invented"):
-        parts.append(f'<div style="color:#9a6700!important;margin-top:6px">Removed {len(rec["invented"])} citation(s) that were not in the retrieved set: {html.escape(", ".join(rec["invented"]))}</div>')
+        parts.append(f'<div style="color:{AMBER}!important;margin-top:8px;font-size:0.85em">Removed {len(rec["invented"])} citation(s) that were not in the retrieved set: {html.escape(", ".join(rec["invented"]))}</div>')
     parts.append("</div>")
     return "".join(parts)
 
@@ -138,15 +175,15 @@ def render_chunks(result: dict, text_by_id: dict, limit: int = 700) -> str:
     for h in rec["retrieved"]:
         c = text_by_id.get(h["chunk_id"])
         is_cited = h["chunk_id"] in cited
-        border = "#1f6feb" if is_cited else "#d0d7de"
+        border = f"1px solid {RED};border-left:4px solid {RED}" if is_cited else f"1px solid {LINE}"
         meta = f"{html.escape(c.company)} | {html.escape(c.policy_type)} | {html.escape(c.section_path)}" if c else ""
         body = html.escape((c.text[:limit] + ("..." if len(c.text) > limit else "")) if c else "")
         rows.append(
-            f'<div style="border:2px solid {border};border-radius:8px;padding:8px 12px;margin:8px 0;background:#ffffff;color:#1f2328!important">'
+            f'<div style="border:{border};padding:8px 12px;margin:8px 0;background:#050505;color:{INK}!important">'
             f'<div><b>#{h["rank"]} {html.escape(h["chunk_id"])}</b>{CITED_TAG if is_cited else ""}'
-            f' <span style="color:#57606a!important;font-size:0.85em">score {h["score"]:.3f} &middot; cosine {h["dense_sim"]:.3f}</span></div>'
-            f'<div style="color:#57606a!important;font-size:0.85em">{meta}</div><div style="font-size:0.9em;margin-top:4px">{body}</div></div>')
-    head = f'<div style="color:#57606a!important">Best cosine similarity to any chunk: <b>{rec["max_dense_sim"]:.3f}</b> (threshold {rec["tau"]})</div>' if rec.get("tau") is not None else ""
+            f' <span style="color:{MUTED}!important;font-size:0.8em;letter-spacing:0.08em">score {h["score"]:.3f} &middot; cosine {h["dense_sim"]:.3f}</span></div>'
+            f'<div style="color:{MUTED}!important;font-size:0.8em">{meta}</div><div style="font-size:0.9em;margin-top:6px;line-height:1.5">{body}</div></div>')
+    head = f'<div style="color:{MUTED}!important;letter-spacing:0.08em">Best cosine similarity to any chunk: <b>{rec["max_dense_sim"]:.3f}</b> (threshold {rec["tau"]})</div>' if rec.get("tau") is not None else ""
     return STYLE + f'<div class="cw" style="{CARD}">' + head + "".join(rows) + "</div>"
 
 
@@ -159,14 +196,15 @@ def render_claims(result: dict) -> str:
     rows = []
     for c in v["claims"]:
         ok = c["supported"]
+        col = INK if ok else RED
         p = "no evidence" if c["p_entail"] is None else f'{c["p_entail"]:.2f}'
-        rows.append(f'<tr><td style="padding:4px 8px">{"&#10003;" if ok else "&#9888;"}</td><td style="padding:4px 8px;color:{"#1a7f37" if ok else "#9a6700"}!important">'
-                    f'{"supported" if ok else "NOT supported"}</td><td style="padding:4px 8px">{html.escape(c["source"])}</td><td style="padding:4px 8px">{p}</td>'
-                    f'<td style="padding:4px 8px">{html.escape(c["claim"])}</td></tr>')
+        rows.append(f'<tr style="border-top:1px solid {LINE}"><td style="padding:5px 8px;color:{col}!important">{"&#10003;" if ok else "&#9888;"}</td>'
+                    f'<td style="padding:5px 8px;color:{col}!important;text-transform:uppercase;letter-spacing:0.1em;font-size:0.8em">{"supported" if ok else "NOT supported"}</td>'
+                    f'<td style="padding:5px 8px">{html.escape(c["source"])}</td><td style="padding:5px 8px">{p}</td><td style="padding:5px 8px">{html.escape(c["claim"])}</td></tr>')
     frac = v["supported_frac"]
     return (STYLE + f'<div class="cw" style="{CARD}"><b>{sum(c["supported"] for c in v["claims"])} of {v["n_claims"]} claims supported by the text they cite</b>'
             f' ({frac:.0%}); checked by a local NLI model, independent of the answering model. Free-form answer sentences often score low even when correct, so read the flags as prompts to check, not verdicts.'
-            f'<table style="border-collapse:collapse;margin-top:6px"><tr style="text-align:left"><th></th><th>status</th><th>from</th><th>p(entail)</th><th>claim</th></tr>{"".join(rows)}</table></div>')
+            f'<table style="border-collapse:collapse;margin-top:10px;width:100%"><tr style="text-align:left;color:{MUTED}"><th></th><th>status</th><th>from</th><th>p(entail)</th><th>claim</th></tr>{"".join(rows)}</table></div>')
 
 
 # ------------------------------------------------------------------------------------------------ wiring
@@ -209,13 +247,12 @@ def build_ui(assistant: Assistant, default_tau: float):
         raw = res["rec"]["parsed"] if "rec" in res else None
         return render_verdict(res), render_chunks(res, assistant.text), render_claims(res), raw or {}
 
-    with gr.Blocks(title="clausewise: policy and compliance assistant") as demo:
-        gr.Markdown("# clausewise\nAsk about consumer terms of service, return and refund policies, warranties and privacy policies. "
-                    "Answers use only the retrieved policy text and cite the chunks they use; the assistant refuses when the policies do not cover the question.")
+    with gr.Blocks(title="CLAUSEWISE // policy analysis") as demo:
+        gr.HTML(f"<style>{CSS}</style>" + HEADER_HTML)  # inline style tag works on every Gradio version (css= moved to launch() in 6.x)
         with gr.Row():
             with gr.Column(scale=2):
-                question = gr.Textbox(label="Question", lines=3, placeholder="I bought headphones from Daraz 10 days ago and opened the box. Can I return them?")
-                go = gr.Button("Ask", variant="primary")
+                question = gr.Textbox(label="Query", lines=3, placeholder="I bought headphones from Daraz 10 days ago and opened the box. Can I return them?")
+                go = gr.Button("Analyse", variant="primary")
                 gr.Examples(EXAMPLES, inputs=[question], label="Examples: normal, exception clause, not covered, out of scope")
             with gr.Column(scale=1):
                 model = gr.Radio(["LoRA adapter", "Base model"] if assistant.has_adapter else ["Base model"], value="LoRA adapter" if assistant.has_adapter else "Base model", label="Model")
