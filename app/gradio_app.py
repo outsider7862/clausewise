@@ -46,7 +46,7 @@ HEADER_HTML = (
     '<svg class="sam-logo" width="34" height="31" viewBox="0 0 46 42"><polygon points="23,4 42,38 4,38" fill="none" stroke="#ff2b2b" stroke-width="3" stroke-linejoin="round"/>'
     '<polygon points="23,17 32,33 14,33" fill="#ff2b2b" opacity="0.2"/></svg>'
     '<div class="sam-title">CLAUSEWISE<span class="sam-cursor">_</span></div>'
-    '</div>'
+    '<div class="sam-pill"><span class="sam-dot"></span>Online</div></div>'
     '<div class="sam-hero"><h1>Ask about any policy.</h1>'
     '<p>Returns, refunds, warranties, terms and privacy across 29 company policies. Every answer cites the exact text it came from, '
     'and when the policies do not cover your question, it says so instead of guessing.</p></div>')
@@ -74,20 +74,22 @@ body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index
   background:radial-gradient(760px 340px at 50% -6%, rgba(255,43,43,0.13), transparent 70%); }
 .gradio-container .block { border:0 !important; box-shadow:none !important; }
 .gradio-container label span, .gradio-container .block-title { font-size:0.78rem !important; font-weight:500 !important; letter-spacing:0.02em !important; text-transform:none !important; }
-footer { opacity:0.3; }
+footer { display:none !important; }
+.lora-toggle label { display:inline-flex !important; align-items:center; gap:12px; cursor:pointer; font-size:0.88rem !important; color:#d8d8d8 !important; }
+.lora-toggle input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; width:40px; height:23px; border-radius:999px; position:relative; cursor:pointer;
+  background:#262626 !important; background-image:none !important; border:1px solid #3a3a3a !important; transition:background 0.2s ease, border-color 0.2s ease; }
+.lora-toggle input[type=checkbox]::after { content:""; position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:#cfcfcf; transition:transform 0.2s ease, background 0.2s ease; }
+.lora-toggle input[type=checkbox]:checked { background:#ff2b2b !important; border-color:#ff2b2b !important; }
+.lora-toggle input[type=checkbox]:checked::after { transform:translateX(17px); background:#fff; }
+.lora-toggle input[type=checkbox]:disabled { opacity:0.45; cursor:not-allowed; }
 
 /* header and hero */
 .sam-head { display:flex; align-items:center; gap:12px; position:relative; z-index:1; }
 .sam-logo { filter:drop-shadow(0 0 8px rgba(255,43,43,0.5)); flex:none; }
 .sam-title { font-size:1.05rem; font-weight:500; letter-spacing:0.34em; color:#f2f2f2; flex:1; }
 .sam-cursor { color:#ff2b2b; animation:sam-blink 1.1s steps(1) infinite; }
-.gradio-container { position:relative; }
-.status-slot { position:absolute !important; top:14px; right:22px; z-index:5; width:auto !important; min-width:0 !important; padding:0 !important; }
-.sam-pill { display:inline-flex; align-items:center; gap:8px; padding:5px 13px; border:1px solid #242424; border-radius:999px; font-size:0.74rem; color:#c8c8c8; background:#0b0b0b; cursor:default; }
-.sam-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#3ddc84; box-shadow:0 0 10px #3ddc84; animation:sam-pulse 2.4s ease-in-out infinite; }
-.sam-pill.busy { border-color:rgba(255,176,0,0.45); }
-.sam-pill.busy .sam-dot { background:#ffb000; box-shadow:0 0 10px #ffb000; animation-duration:0.9s; }
-.sam-pill.off .sam-dot { background:#666; box-shadow:none; animation:none; }
+.sam-pill { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border:1px solid #242424; border-radius:999px; font-size:0.74rem; color:#c8c8c8; background:#0b0b0b; }
+.sam-dot { width:7px; height:7px; border-radius:50%; background:#ff2b2b; box-shadow:0 0 10px #ff2b2b; animation:sam-pulse 2s ease-in-out infinite; }
 .sam-hero { text-align:center; margin:44px 0 26px; position:relative; z-index:1; }
 .sam-hero h1 { font-size:2.5rem; font-weight:300; letter-spacing:-0.02em; margin:0 0 14px; color:#f6f6f6; line-height:1.15; }
 .sam-hero p { max-width:600px; margin:0 auto; color:#8f8f8f; font-size:1rem; line-height:1.7; }
@@ -118,17 +120,14 @@ footer { opacity:0.3; }
 .chip button:hover, button.chip:hover { border-color:#ff2b2b !important; color:#fff !important; transform:translateY(-1px); }
 .chips-label { text-align:center; color:#666; font-size:0.74rem; margin-top:22px; letter-spacing:0.04em; position:relative; z-index:1; }
 
-/* model switch: exactly one option is selected and it is solid red */
-.composer .model-switch .wrap { gap:8px !important; flex-wrap:nowrap !important; }
-.composer .model-switch label { cursor:pointer; }
-.composer .model-switch label input { display:none !important; }
-.composer .model-switch label span { color:#cfcfcf !important; font-weight:500 !important; }
-.composer .model-switch label.selected { background:#ff2b2b !important; border-color:#ff2b2b !important; box-shadow:0 6px 22px -10px rgba(255,43,43,0.9) !important; }
-.composer .model-switch label.selected span { color:#0b0b0b !important; font-weight:600 !important; }
-.composer .model-switch label.selected span::before { content:"\2713\a0 "; }
-.model-fixed { display:flex; align-items:center; gap:10px; font-size:0.84rem; color:#cfcfcf; padding:8px 14px; border:1px solid #2a2a2a; border-radius:999px; background:#111; white-space:nowrap; }
-.model-fixed b { color:#fff; font-weight:600; }
-.model-fixed-sub { color:#6a6a6a; font-size:0.74rem; padding-left:10px; border-left:1px solid #2e2e2e; }
+/* settings accordion */
+.settings { margin-top:26px; border:1px solid #1d1d1d !important; border-radius:14px !important; background:#080808 !important; position:relative; z-index:1; }
+.settings .label-wrap { padding:14px 18px !important; }
+.settings .label-wrap span { font-size:0.84rem !important; color:#b5b5b5 !important; }
+.settings .wrap label { border-radius:999px !important; background:#111 !important; border:1px solid #2a2a2a !important; padding:6px 14px !important; font-size:0.8rem !important; }
+.settings .wrap label.selected { border-color:#ff2b2b !important; background:rgba(255,43,43,0.1) !important; }
+.settings input[type=number] { background:#111 !important; border:1px solid #2a2a2a !important; border-radius:8px !important; }
+.settings .info, .settings .block-info { color:#777 !important; }
 
 /* tabs as pills */
 .results-tabs { margin-top:30px; position:relative; z-index:1; }
@@ -209,11 +208,6 @@ class Assistant:
         self.retriever, self.generator, self.verifier, self.has_adapter = retriever, generator, verifier, has_adapter
         self.text = {c.chunk_id: c for c in retriever.chunks}
         self._lock = threading.Lock()  # the adapter switch is a context manager on shared weights: one request at a time
-
-    def status(self) -> dict:
-        """What the backend is doing right now, for the status pill: idle or generating, and what is loaded."""
-        return {"state": "busy" if self._lock.locked() else "ready", "model": getattr(self.generator, "model_id", "model"),
-                "adapter": self.has_adapter, "verifier": self.verifier is not None}
 
     def ask(self, question: str, use_adapter: bool = True, mode: str = "hybrid", k: int = 4, tau: float | None = 0.68,
             repair: bool = True, verify: bool = True) -> dict:
@@ -337,14 +331,6 @@ def render_claims(result: dict) -> str:
             f'so read the flags as prompts to check, not verdicts.</div>{"".join(rows)}</div>')
 
 
-def render_status(st: dict) -> str:
-    """The pill in the top corner: reflects the backend (idle, generating) and, on hover, what is loaded."""
-    busy = st["state"] == "busy"
-    loaded = [str(st["model"]), "LoRA adapter loaded" if st["adapter"] else "no adapter", "claim verifier loaded" if st["verifier"] else "no claim verifier"]
-    return (f'<div class="sam-pill {"busy" if busy else "ready"}" title="{html.escape(" | ".join(loaded))}">'
-            f'<span class="sam-dot"></span>{"Generating" if busy else "Ready"}</div>')
-
-
 # ------------------------------------------------------------------------------------------------ wiring
 def build_assistant(args) -> Assistant:
     from phase2_rag.chunk import load_config
@@ -361,7 +347,7 @@ def build_assistant(args) -> Assistant:
             def entail_probs(self, pairs):
                 return [0.9] * len(pairs)
 
-        return Assistant(Retriever.load(strategy, embedder=HashEmbedder(), smoke=True), StubGenerator(), _StubNLI(), has_adapter=False)
+        return Assistant(Retriever.load(strategy, embedder=HashEmbedder(), smoke=True), StubGenerator(), _StubNLI(), has_adapter=True)  # the stub supports the switch, so the toggle can be tried on CPU
     import os
 
     retriever = Retriever.load(strategy)
@@ -377,35 +363,35 @@ def build_assistant(args) -> Assistant:
     return Assistant(retriever, gen, verifier, has_adapter=adapter is not None)
 
 
-def build_ui(assistant: Assistant, default_tau: float, mode: str = "hybrid", k: int = 4):
+def build_ui(assistant: Assistant, default_tau: float):
     import gradio as gr
 
-    use_verify = assistant.verifier is not None
-
-    def run(question, model):
-        res = assistant.ask(question, use_adapter=(model == "LoRA adapter"), mode=mode, k=k, tau=default_tau, repair=True, verify=use_verify)
+    def run(question, lora, mode, k, tau, repair, verify):
+        res = assistant.ask(question, use_adapter=bool(lora), mode=mode, k=int(k), tau=float(tau), repair=repair, verify=verify)
         raw = res["rec"]["parsed"] if "rec" in res else None
         return render_verdict(res), render_chunks(res, assistant.text), render_claims(res), raw or {}
 
     with gr.Blocks(title="CLAUSEWISE // policy analysis") as demo:
         gr.HTML(f"<style>{CSS}</style>" + HEADER_HTML)  # inline style tag works on every Gradio version (css= moved to launch() in 6.x)
-        status = gr.HTML(render_status(assistant.status()), elem_classes="status-slot")
-        if hasattr(gr, "Timer"):  # poll the backend every 2 s so the pill follows what the server is doing
-            gr.Timer(2).tick(lambda: render_status(assistant.status()), None, status, show_progress="hidden")
         with gr.Group(elem_classes="composer"):
             question = gr.Textbox(show_label=False, container=False, lines=3, max_lines=8,
                                   placeholder="I bought headphones from Daraz 10 days ago and opened the box. Can I return them?")
             with gr.Row(elem_classes="composer-bar"):
-                if assistant.has_adapter:  # a two-way switch: exactly one model is always selected, shown solid red
-                    model = gr.Radio(["LoRA adapter", "Base model"], value="LoRA adapter", show_label=False, container=False, scale=3, elem_classes="model-switch")
-                else:  # nothing to switch between: say which model answers instead of showing a button that does nothing
-                    with gr.Column(scale=3, min_width=0):
-                        gr.HTML('<div class="model-fixed"><span class="sam-dot"></span>Answering with the <b>Base model</b><span class="model-fixed-sub">no adapter loaded</span></div>')
-                    model = gr.State("Base model")
+                # an on/off switch: on = LoRA adapter, off = the same weights with the adapter disabled (the base model)
+                model = gr.Checkbox(value=assistant.has_adapter, label="LoRA adapter" if assistant.has_adapter else "LoRA adapter (not loaded)",
+                                    interactive=assistant.has_adapter, container=False, elem_classes="lora-toggle", scale=3)
                 go = gr.Button("Analyse", variant="primary", scale=1, min_width=130)
         gr.HTML('<div class="chips-label">Try one of these</div>')
         with gr.Row(elem_classes="chips"):
             chip_buttons = [(gr.Button(label, size="sm", elem_classes="chip"), text) for label, text in EXAMPLES]
+        with gr.Accordion("Settings: retrieval, refusal threshold and checks", open=False, elem_classes="settings"):
+            with gr.Row():
+                mode = gr.Radio(["hybrid", "dense", "bm25"], value="hybrid", label="Retrieval mode")
+                k = gr.Slider(1, 8, value=4, step=1, label="Top-k chunks")
+            tau = gr.Slider(0.0, 1.0, value=default_tau, step=0.01, label="Refusal threshold tau", info="Minimum cosine similarity needed to answer; 0 turns the gate off.")
+            with gr.Row():
+                repair = gr.Checkbox(True, label="Allow one repair retry if the output is invalid")
+                verify = gr.Checkbox(assistant.verifier is not None, label="Verify claims with the NLI model", interactive=assistant.verifier is not None)
         with gr.Tabs(elem_classes="results-tabs"):
             with gr.Tab("Answer"):
                 out_verdict = gr.HTML(EMPTY_HTML)
@@ -415,7 +401,7 @@ def build_ui(assistant: Assistant, default_tau: float, mode: str = "hybrid", k: 
                 out_claims = gr.HTML()
             with gr.Tab("Raw JSON"):
                 out_json = gr.JSON()
-        inputs, outputs = [question, model], [out_verdict, out_chunks, out_claims, out_json]
+        inputs, outputs = [question, model, mode, k, tau, repair, verify], [out_verdict, out_chunks, out_claims, out_json]
         go.click(run, inputs, outputs)
         question.submit(run, inputs, outputs)
         for btn, text in chip_buttons:  # an example fills the box and runs straight away
@@ -427,8 +413,6 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapter", default=None, help="path to the trained LoRA adapter (omit for the base model only)")
     ap.add_argument("--tau", type=float, default=None, help="default refusal threshold (default: configs/phase2.yaml)")
-    ap.add_argument("--mode", choices=["hybrid", "dense", "bm25"], default="hybrid", help="retrieval mode")
-    ap.add_argument("--k", type=int, default=4, help="chunks passed to the model")
     ap.add_argument("--share", action="store_true", help="public link (Colab)")
     ap.add_argument("--no-verify", action="store_true", help="do not load the NLI verifier")
     ap.add_argument("--smoke", action="store_true", help="stub model + hashing embedder on the smoke index (CPU, no downloads)")
@@ -443,7 +427,7 @@ def main() -> None:
         res = assistant.ask(EXAMPLES[0][1], use_adapter=True, tau=0.0 if args.smoke else tau)
         print(res["outcome"], res["rec"]["final"]["eligibility"], res["rec"]["final"]["citations"])
         return
-    build_ui(assistant, tau, args.mode, args.k).launch(share=args.share)
+    build_ui(assistant, tau).launch(share=args.share)
 
 
 if __name__ == "__main__":

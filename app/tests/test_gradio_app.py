@@ -97,13 +97,3 @@ def test_ui_builds_when_gradio_is_installed():
     pytest.importorskip("gradio")
     a = g.Assistant(FakeRetriever(), FakeGen(), V(), True)
     assert g.build_ui(a, 0.68) is not None
-
-
-def test_status_pill_follows_the_backend():
-    a = g.Assistant(FakeRetriever(), FakeGen("{}"), V(), has_adapter=True)
-    idle = g.render_status(a.status())
-    assert "Ready" in idle and "busy" not in idle and "LoRA adapter loaded" in idle
-    with a._lock:  # a request is being served
-        busy = g.render_status(a.status())
-    assert "Generating" in busy and "busy" in busy
-    assert "no adapter" in g.render_status(g.Assistant(FakeRetriever(), FakeGen("{}"), None, has_adapter=False).status())
