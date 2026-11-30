@@ -793,8 +793,7 @@ def _cmd_inspect_nli(args) -> int:
                     wins = premise_windows(chunks[c["cited"][0]].text)
                     probs = ver.entail_probs([(w, c["claim"]) for w in wins])
                     best = wins[max(range(len(wins)), key=lambda i: probs[i])][:260]
-                print(f"  p={c['p_entail']}  [{c['source']}] {c['claim'][:170]}
-      best window: {best}")
+                print(f"  p={c['p_entail']}  [{c['source']}] {c['claim'][:170]}\n      best window: {best}")
     if all_p:
         all_p.sort()
         q = lambda f: round(all_p[int(f * (len(all_p) - 1))], 3)
