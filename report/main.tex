@@ -31,12 +31,12 @@ Fig.~\ref{fig:arch} shows the pipeline. A question is embedded and matched again
 
 \begin{figure*}[t]
 \centering
-esizebox{	extwidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[font=\footnotesize, node distance=5mm and 7mm,
   box/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=gray!8},
   gate/.style={draw, diamond, aspect=2.2, inner sep=1pt, align=center, fill=orange!15},
-  out/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=blue!8},
-  ref/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=red!10},
+  resbox/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=blue!8},
+  fallbox/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=red!10},
   arr/.style={-{Stealth[length=2mm]}, thick}]
 \node[box] (q) {Question};
 \node[box, right=of q] (r) {Hybrid retrieval\\dense bge-small\,+\,BM25\\RRF, top-$k$};
@@ -44,8 +44,8 @@ Fig.~\ref{fig:arch} shows the pipeline. A question is embedded and matched again
 \node[box, right=of g] (p) {Context-only\\prompt with\\chunk ids};
 \node[box, right=of p] (m) {Qwen2.5-1.5B\\(+\,LoRA adapter)\\greedy};
 \node[box, right=of m] (v) {JSON parse,\\schema check,\\invented-id strip};
-\node[out, right=of v] (a) {Verdict, conditions,\\exceptions, citations};
-\node[ref, below=6mm of g] (f) {Fallback: InsufficientEvidence\\(model not called)};
+\node[resbox, right=of v] (a) {Verdict, conditions,\\exceptions, citations};
+\node[fallbox, below=6mm of g] (f) {Fallback: InsufficientEvidence\\(model not called)};
 \node[box, below=6mm of v] (n) {NLI claim check\\vs.\ cited chunks};
 \draw[arr] (q)--(r); \draw[arr] (r)--(g); \draw[arr] (g)--node[above]{yes}(p);
 \draw[arr] (p)--(m); \draw[arr] (m)--(v); \draw[arr] (v)--(a);
@@ -67,13 +67,14 @@ The tasks and data are: clause intent classification over five classes (4{,}000 
 \caption{Phase 1 test results (brackets: 95\% bootstrap intervals over clauses).}
 \label{tab:p1}
 \centering\small
-\begin{tabular}{@{}llr@{}}
+\footnotesize
+\begin{tabular}{@{}l p{0.6\columnwidth} r@{}}
 \toprule
 Model & Test result & Params \\
 \midrule
 Encoder (5-class) & acc.\ 0.755 [0.708, 0.796]; macro-F1 0.619 [0.548, 0.682] & 2.87M \\
-Decoder LM & perplexity 60.7 (uniform: 8{,}000) & 2.87M \\
-Enc.--dec. & ppl.\ 41.2; ROUGE-L 0.280 (copy baseline 0.322) & 4.65M \\
+Decoder LM & perplexity 60.7 (uniform baseline 8{,}000) & 2.87M \\
+Enc.--dec. & perplexity 41.2; ROUGE-L 0.280 (copy-the-clause baseline 0.322) & 4.65M \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -100,13 +101,20 @@ Table~\ref{tab:p1} and Fig.~\ref{fig:p1} summarise the results. Three findings m
 \caption{Retrieval, 35 answerable test questions, section level.}
 \label{tab:ret}
 \centering\small
-\begin{tabular}{@{}llrrr@{}}
+\footnotesize
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Chunking & Mode & MRR & R@3 & R@8 \\
+Chunking & Mode & MRR & R@1 & R@3 & R@8 \\
 \midrule
-fixed 256 & dense / BM25 / hybrid & .623 / .422 / .578 & .743 / .486 / .629 & .757 / .600 / .714 \\
-fixed 512 & dense / BM25 / hybrid & .440 / .374 / .495 & .557 / .443 / .557 & .586 / .557 / .586 \\
-structure & dense / BM25 / hybrid & \textbf{.655} / .491 / .622 & \textbf{.743} / .571 / .686 & \textbf{.871} / .771 / .857 \\
+fixed 256 & dense & .623 & .514 & .743 & .757 \\
+fixed 256 & BM25 & .422 & .343 & .486 & .600 \\
+fixed 256 & hybrid & .578 & .514 & .629 & .714 \\
+fixed 512 & dense & .440 & .329 & .557 & .586 \\
+fixed 512 & BM25 & .374 & .286 & .443 & .557 \\
+fixed 512 & hybrid & .495 & .414 & .557 & .586 \\
+structure & dense & \textbf{.655} & \textbf{.543} & \textbf{.743} & \textbf{.871} \\
+structure & BM25 & .491 & .371 & .571 & .771 \\
+structure & hybrid & .622 & .514 & .686 & .857 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -131,7 +139,8 @@ structure & dense / BM25 / hybrid & \textbf{.655} / .491 / .622 & \textbf{.743} 
 \caption{QLoRA configuration and training outcome (\texttt{results/phase3/r16\_a32/}).}
 \label{tab:lora}
 \centering\small
-\begin{tabular}{@{}ll@{}}
+\footnotesize
+\begin{tabular}{@{}l p{0.58\columnwidth}@{}}
 \toprule
 Setting & Value \\
 \midrule
@@ -162,6 +171,7 @@ Both conditions run the same weights (the base condition switches the adapter of
 \caption{Base + RAG vs.\ LoRA + RAG on the test set. Judge rows: \texttt{gemini-3.5-flash-lite}. Claim support: local NLI.}
 \label{tab:main}
 \centering\small
+\footnotesize
 \begin{tabular}{@{}lrr@{}}
 \toprule
 Metric & Base & LoRA \\
