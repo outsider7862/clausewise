@@ -91,7 +91,8 @@ def verify_answer(verifier, answer: dict, chunk_text: dict[str, str], window: in
     """Check every claim of `answer` against the chunks it cites. `chunk_text` maps chunk id -> text.
     Returns {"claims": [{claim, cited, source, p_entail, supported}], "supported_frac": float|None, "n_claims": int}."""
     claims = split_claims(answer)
-    all_cited = list(dict.fromkeys(i for c in claims for i in c["cited"]))
+    listed = [str(i) for i in answer.get("citations", []) if isinstance(i, str)]  # the answer's own citations list, for claims with no inline mark
+    all_cited = list(dict.fromkeys([i for c in claims for i in c["cited"]] + listed))
     pairs, owner = [], []  # one pair per (claim, premise window); `owner` maps a pair back to its claim
     for k, c in enumerate(claims):
         ids = [i for i in (c["cited"] or all_cited) if i in chunk_text]

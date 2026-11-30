@@ -43,6 +43,13 @@ def test_uncited_claim_is_checked_against_all_cited_chunks():
     assert v.seen[0][0] == "Refunds follow returns."
 
 
+def test_claims_without_inline_marks_fall_back_to_the_citations_list():
+    v = Stub(lambda h: 0.9)
+    res = vc.verify_answer(v, {"answer": "Returns take 30 days.", "conditions": ["The item is unused"], "exceptions": [], "citations": ["a_Chunk1"]},
+                           {"a_Chunk1": "Returns take 30 days if unused."})
+    assert res["n_claims"] == 2 and all(c["p_entail"] == 0.9 for c in res["claims"])
+
+
 def test_best_window_of_a_long_chunk_decides_not_the_whole_chunk():
     long_chunk = "Shipping is free. Returns are accepted within 30 days. Gift cards cannot be returned. Contact support for help."
     seen = {}
