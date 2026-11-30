@@ -119,13 +119,13 @@ def company_named(question: str, company: str) -> bool:
     return company.lower() in q or company.lower().split()[0] in q
 
 
-PLACEHOLDERS = {"", "none", "na", "nil", "noexceptions", "noexception", "noconditions", "nocondition", "notapplicable", "nothing", "noneapply", "nonestated"}
+PLACEHOLDERS = {"", "none", "na", "nil", "noexceptions", "noexception", "noconditions", "nocondition", "notapplicable", "nothing", "noneapply", "nonestated", "noexceptionsapply", "noexceptionapplies", "noconditionsapply", "noneapplicable"}
 
 
 def is_placeholder(item: str) -> bool:
     """True for an 'empty' list entry such as "None.", "N/A [x_Chunk1]" or "[] [x_Chunk1]"."""
     bare = re.sub(r"\[[a-z0-9][a-z0-9-]*_Chunk\d+\]", "", item)
-    return re.sub(r"[\[\]\s.\-,;:()]", "", bare).lower() in PLACEHOLDERS
+    return re.sub(r"[\[\]\s.\-,;:()/]", "", bare).lower() in PLACEHOLDERS
 
 
 def validate_target(obj: dict | None, category: str, target: str, allowed_ids: list[str], company: str, question: str) -> tuple[dict | None, str, bool]:
