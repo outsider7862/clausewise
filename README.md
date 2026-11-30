@@ -14,13 +14,34 @@ Compliance Assistant. Author: Akram Khan.
 |---|---|
 | Phase 1: Transformers from scratch (encoder, decoder, encoder-decoder) | **Done**, results below |
 | Phase 2: RAG with guardrails (dense, BM25, hybrid retrieval) | Built and evaluated for the base model on a hand-verified benchmark (results below) |
-| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Code written and tested on CPU; dataset, training and ablation not run yet |
-| Evaluation benchmark (45 test and 15 dev questions) | Not started |
-| Gradio app, claim-level citation verification | Not started |
+| Phase 3: QLoRA fine-tuning and Base vs LoRA ablation | Dataset built, adapter trained, ablation run on the test set; judge-scored metrics pending (results below) |
+| Evaluation benchmark (45 test and 15 dev questions) | Built, hand-verified and used |
+| Gradio app, claim-level citation verification | Claim verifier written and used for dataset validation; Gradio app not started |
 
 ## Headline results: Base vs LoRA
 
-TBD. This table is filled from `results/` once Phases 2 and 3 have been run.
+Same 45 hand-verified test questions, same cached retrieval (structure-aware chunks, hybrid, k=4), same prompt, greedy
+decoding and tau = 0.68. Only the adapter differs: the base condition runs the same weights with the adapter switched off.
+Source: `results/phase3/ablation_r16_a32_test.md` (judge-scored rows are pending; see the limitations).
+
+| Metric | Base + RAG | LoRA + RAG |
+|---|---|---|
+| JSON validity | 1.000 | 1.000 |
+| Schema compliance | 0.757 | 0.973 |
+| Eligibility accuracy (all 45) | 0.267 | 0.489 |
+| Eligibility accuracy (25 eligibility questions) | 0.160 | 0.360 |
+| Citation precision | 0.517 | 0.655 |
+| Citation recall | 0.650 | 0.594 |
+| Invented-id rate (strict) | 0.324 | 0.034 |
+| Correct-refusal rate (10 should-refuse) | 0.800 | 1.000 |
+| False-refusal rate (35 answerable) | 0.429 | 0.086 |
+| ROUGE-L vs gold answer | 0.265 | 0.343 |
+| Mean latency per question (s) | 2.4 | 6.5 |
+| Exception recall, faithfulness (judge) | TBD | TBD |
+
+Paired bootstrap over the 45 questions (LoRA minus base): eligibility accuracy +0.222, 95% interval [0.111, 0.356]; schema
+compliance (counting gated refusals as compliant) +0.178, [0.067, 0.311]. With 45 questions these intervals are wide, but
+neither includes zero.
 
 ## Demo
 
@@ -250,30 +271,65 @@ were overloaded or out of free-tier quota during the run; a stronger judge could
 
 ## Phase 3: QLoRA fine-tuning
 
-**Status: code written and smoke-tested on CPU. The dataset has not been built, nothing has been trained and no result exists yet, so every number here is `TBD`.**
+The Phase 2 error analysis showed three base-model failures: it only ever answered Yes or refused, it refused with the evidence in
+its context, and it copied the square brackets of `[chunk_id]` into its citations. The adapter is trained on the same prompt
+(`phase2_rag/prompts.py`) with targets that show the right verdict, the citation format and the exception clauses.
 
-**What it targets.** The Phase 2 error analysis showed the base model never says No, Conditional or NotApplicable, refuses with the
-evidence in its context, and copies the square brackets of `[chunk_id]` into its citations. The adapter is trained on the
-same prompt (`phase2_rag/prompts.py`) with targets that show the right verdict, the right citation format and the exception clauses.
+**Dataset** (`phase3_peft/build_dataset.py`): 424 examples after validation, 381 train and 43 validation (40 after the check below).
+Each example is a real inference-time prompt: the system prompt, four excerpts from the Phase 2 retriever (the gold excerpt forced in,
+position shuffled) and the question; a teacher model wrote the question and the target answer from the gold excerpt(s).
 
-**Dataset** (`phase3_peft/build_dataset.py`, about 600 examples). Each example is a real inference-time prompt: the system prompt, four
-excerpts from the real Phase 2 retriever (the gold excerpt is forced in and its position shuffled) and the question. A teacher model
-writes the question and the target from the gold excerpt(s). Mix: 40% eligibility (balanced Yes / No / Conditional), 20% informational,
-15% insufficient evidence, 10% multi-excerpt with an exception, 15% hard negatives (a near-miss policy of another company is in the context).
-Every target is validated before it is kept: schema-valid, right verdict, cited ids all given, every condition and exception cited, the
-question names the company, and a second-family judge confirms the cited excerpts support the claims. The benchmark's gold sections are never
-used as sources, and any question with cosine similarity above 0.85 to a benchmark question is dropped. Drop counts per reason are written to
-`results/phase3/dataset_stats.json`. The 10% validation split is checked by hand (`phase3_peft/dataset/val_review.csv`).
+| Category | Examples |
+|---|---|
+| Eligibility (Yes 70, No 75, Conditional 56) | 201 |
+| Informational (NotApplicable) | 91 |
+| Insufficient evidence | 90 |
+| Hard negative (a near-miss policy of another company in the context) | 35 |
+| Multi-excerpt with an exception | 7 |
 
-**Training** (`phase3_peft/train_qlora.py`). 4-bit NF4 with double quantization, fp16 compute (a T4 has no bf16), LoRA r=16, alpha=32,
-dropout 0.05 on all attention and MLP projections, learning rate 2e-4 with cosine decay, 3 epochs, effective batch 16, gradient checkpointing.
-The loss is computed on the assistant tokens only. It is an explicit training loop rather than a trainer class, so token-weighted gradient
-accumulation and exact resume after a disconnect do not depend on a library API.
+The planned mix had more multi-excerpt (10%) and hard-negative (15%) examples; the corpus did not have enough suitable source chunks.
+Teachers were a mix of `gpt-oss-120b`, `gpt-oss-20b` (Groq) and `gemini-3.5-flash-lite`, recorded per example; free-tier daily
+quotas forced this. Source chunks of the benchmark's gold sections were never used, and questions with cosine similarity above 0.85 to a
+benchmark question were dropped (drop counts by reason: `results/phase3/dataset_stats.json`).
 
-**Ablation** (`phase3_peft/ablation.py`). One model with the adapter loaded; the base condition runs through the same weights with the adapter
-switched off. Retrieval is computed once and cached (`results/retrieval_cache.jsonl`), and prompt, greedy decoding and tau are identical, so
-only the adapter differs. A paired bootstrap interval is reported for the accuracy and schema differences.
+**Validation of the targets.** Schema validity, the right verdict, only given chunk ids cited, a citation on every condition and
+exception (added automatically when the example has a single source excerpt, 70 cases), the company named in the question, and
+placeholder entries such as "None" removed. Claim support is checked by a local NLI cross-encoder
+(`phase2_rag/verify_claims.py`, `cross-encoder/nli-deberta-v3-base`), each claim against the best two-sentence window of the chunk
+it cites; it checks the conditions and exceptions strictly and the free-form answer sentence only when there is nothing else to check,
+because NLI scores such sentences as neutral even when they are right. For insufficient-evidence examples, a language model checks that
+the retrieved excerpts really do not answer the question (26 examples removed). This last check was added after the first review
+found 5 of 9 sampled insufficient-evidence examples were answerable from their own context.
 
+**Validation split.** The 43 validation rows were checked against their source excerpts by the project assistant at the author's request:
+34 confirmed, 6 corrected (four overclaimed verdicts changed to Conditional, one condition removed, one answer rewritten), 3 dropped,
+leaving 40. The decisions and reasons are in `val_review_verified.csv` (Drive). This is not an independent hand check by the author,
+and the 381 training examples were not reviewed row by row.
+
+**Training** (`phase3_peft/train_qlora.py`): 4-bit NF4 with double quantization, fp16 compute (a T4 has no bf16), LoRA r=16, alpha=32,
+dropout 0.05 on the `q,k,v,o,gate,up,down` projections (18.46M trainable parameters, 1.18% of 1.56B), learning rate 2e-4 with cosine decay
+and 3% warmup, 3 epochs, effective batch 16, gradient checkpointing, loss on the assistant tokens only. It is an explicit training loop
+(token-weighted gradient accumulation, exact resume). Result (`results/phase3/r16_a32/`): 72 steps, 2,151 s on a T4, peak GPU memory
+6.3 GB, validation loss 0.654 before training, 0.377 after epoch 1, 0.361 after epochs 2 and 3. The validation loss is flat after the
+second epoch while the training loss keeps falling, so the best checkpoint is from epoch 2.
+
+![QLoRA loss curves](results/phase3/r16_a32/loss_curve.png)
+
+**What the ablation shows** (`results/phase3/*_error_analysis.md`; per-question: `ablation_r16_a32_test_per_question.csv`):
+- The verdict collapse is largely fixed: the base model used only Yes and refusals; the adapter uses all five verdicts (Yes 14, No 8,
+  Conditional 7, refusals 3, NotApplicable 3 on answerable questions). 12 of its 32 given verdicts are correct, against 4 of 20 for the base.
+- Refusals: all 10 should-refuse questions are refused (base 8), and false refusals fell from 15 to 3 of 35. The four in-domain
+  unanswerable questions that passed the retrieval gate were all refused by the model; the base answered Yes to two of them.
+- Citations: the bracket-copying error is gone (strict invented-id rate 32.4% to 3.4%; schema failures 9 to 1). Citation precision rose
+  but citation recall fell slightly (0.650 to 0.594): the adapter cites fewer chunks.
+- Still weak: informational questions are labelled NotApplicable only 3 of 10 times (base 0), and Conditional questions are mostly
+  mislabelled. Overall eligibility accuracy is 0.489, well below a usable level.
+
+**Limitations (Phase 3).** The training data is teacher-written and only partly checked; label noise on verdicts (about 4 of 20 sampled
+eligibility rows needed a different verdict) probably limits the Yes/No/Conditional gains. Latency rose from 2.4 s to 6.5 s per
+question: the adapter is run unmerged and the answers are longer. Judge-scored exception recall and faithfulness were not computed
+because the free-tier judge quota was exhausted; they are marked TBD. The 45-question benchmark gives wide confidence intervals, only one
+adapter configuration (r=16) was trained, and the r=8 ablation was not run.
 
 ## Reproduce Phase 1 on Colab
 

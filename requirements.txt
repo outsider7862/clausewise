@@ -1,6 +1,8 @@
 # Versions marked == were verified together on Google Colab (Python 3.13.16, T4 GPU) on 2026-11-26: the Phase 1
 # and Phase 2 code ran end to end with them (tests, ingestion, indexing, retrieval, generation, scoring).
-# Phase 3 libraries are NOT pinned yet: they are pinned once the QLoRA run has been verified.
+# Phase 3 (peft, bitsandbytes, accelerate) were verified on the same Colab runtime on 2026-11-30: the QLoRA run, the adapter
+# ablation and the dataset build ran end to end with them. On Colab, run `pip uninstall -y torchao` first: the preinstalled
+# torchao does not match this torch and peft refuses to import with it.
 
 # core
 # torch is preinstalled on Colab (2.14.1+cu130 at verification time); install the build that matches your CUDA elsewhere
@@ -25,12 +27,10 @@ tokenizers==0.23.3
 faiss-cpu==1.16.0
 rank-bm25==0.2.2
 
-# phase 3 (unpinned until verified)
-peft
-trl
-bitsandbytes
-accelerate
-datasets
+# phase 3
+peft==0.21.2
+bitsandbytes==0.50.2
+accelerate==1.15.0
 
 # eval / bonus
 rouge-score

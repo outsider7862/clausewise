@@ -1,0 +1,89 @@
+{
+  "config": {
+    "dataset": {
+      "target_total": 600,
+      "mix": {
+        "eligibility": 0.4,
+        "informational": 0.2,
+        "insufficient": 0.15,
+        "multi_exception": 0.1,
+        "hard_negative": 0.15
+      },
+      "insufficient_off_topic": 0.2,
+      "oversample": 1.35,
+      "strategy": "structure",
+      "k": 4,
+      "mode": "hybrid",
+      "leakage_cosine": 0.85,
+      "dedup_cosine": 0.93,
+      "min_supported": 0.85,
+      "max_seq_len": 2048,
+      "max_per_doc": 40,
+      "val_fraction": 0.1,
+      "seed": 0
+    }
+  },
+  "timestamp": "2026-11-30T14:34:14",
+  "result": {
+    "wanted": {
+      "eligibility": 240,
+      "informational": 120,
+      "insufficient": 90,
+      "multi_exception": 60,
+      "hard_negative": 90
+    },
+    "kept_per_category": {
+      "eligibility": 201,
+      "informational": 91,
+      "insufficient": 90,
+      "multi_exception": 7,
+      "hard_negative": 35
+    },
+    "eligibility_balance": {
+      "Conditional": 56,
+      "No": 75,
+      "Yes": 70
+    },
+    "verdict_distribution": {
+      "Conditional": 67,
+      "No": 92,
+      "Yes": 84,
+      "NotApplicable": 91,
+      "InsufficientEvidence": 90
+    },
+    "drops": {
+      "eligibility:benchmark_leakage": 4,
+      "eligibility:near_duplicate": 1,
+      "eligibility:question_missing_company": 5,
+      "eligibility:schema:malformed_citation_id": 9,
+      "eligibility:teacher_infeasible": 1,
+      "eligibility:unsupported_claims": 104,
+      "hard_negative:benchmark_leakage": 1,
+      "hard_negative:near_duplicate": 3,
+      "hard_negative:unsupported_claims": 16,
+      "informational:benchmark_leakage": 3,
+      "informational:near_duplicate": 3,
+      "informational:schema:exceptions_not_list_of_strings": 1,
+      "informational:teacher_infeasible": 1,
+      "informational:unsupported_claims": 64,
+      "insufficient:benchmark_leakage": 2,
+      "insufficient:excerpts_answer_it": 26,
+      "multi_exception:condition_without_citation": 5,
+      "multi_exception:multi_needs_exception_and_two_citations": 4,
+      "multi_exception:question_missing_company": 3,
+      "multi_exception:unsupported_claims": 12
+    },
+    "citations_repaired": 70,
+    "n_final": 424,
+    "judge_used": true,
+    "n_generation_records": 696,
+    "n_train": 381,
+    "n_val": 43,
+    "judge_model": "cross-encoder/nli-deberta-v3-base",
+    "teacher_models": [
+      "gemini-3.5-flash-lite",
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ]
+  }
+}

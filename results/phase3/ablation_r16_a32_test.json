@@ -1,0 +1,170 @@
+{
+  "config": {
+    "adapter": "/content/drive/MyDrive/ds462/phase3/runs/r16_a32/adapter_best",
+    "split": "test",
+    "tau": 0.68,
+    "k": 4,
+    "mode": "hybrid",
+    "strategy": "structure",
+    "judge_model": null,
+    "max_new_tokens": 400,
+    "unverified_allowed": false
+  },
+  "timestamp": "2026-11-30T15:23:50",
+  "result": {
+    "metrics": {
+      "base": {
+        "n": 45,
+        "n_llm_calls": 37,
+        "n_gated": 8,
+        "json_validity": 1.0,
+        "schema_compliance": 0.7567567567567568,
+        "eligibility_accuracy": 0.26666666666666666,
+        "eligibility_accuracy_eligibility_only": 0.16,
+        "confusion_matrix": {
+          "Yes": {
+            "Yes": 4,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 2,
+            "Invalid": 0
+          },
+          "No": {
+            "Yes": 3,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 6,
+            "Invalid": 0
+          },
+          "Conditional": {
+            "Yes": 3,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 7,
+            "Invalid": 0
+          },
+          "NotApplicable": {
+            "Yes": 10,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 0,
+            "Invalid": 0
+          },
+          "InsufficientEvidence": {
+            "Yes": 2,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 8,
+            "Invalid": 0
+          }
+        },
+        "citation_precision": 0.5166666666666667,
+        "citation_recall": 0.65,
+        "invented_id_rate": 0.32432432432432434,
+        "correct_refusal_rate": 0.8,
+        "false_refusal_rate": 0.42857142857142855,
+        "latency_s_mean": 2.390567143758138,
+        "latency_s_median": 2.3112106323242188,
+        "faithfulness": null,
+        "n_faithfulness_scored": null,
+        "exception_recall": null,
+        "n_exception_recall_scored": null,
+        "text_similarity": {
+          "rouge_l": 0.26521644938419303,
+          "bertscore_f1": null,
+          "n": 33
+        }
+      },
+      "peft": {
+        "n": 45,
+        "n_llm_calls": 37,
+        "n_gated": 8,
+        "json_validity": 1.0,
+        "schema_compliance": 0.972972972972973,
+        "eligibility_accuracy": 0.4888888888888889,
+        "eligibility_accuracy_eligibility_only": 0.36,
+        "confusion_matrix": {
+          "Yes": {
+            "Yes": 4,
+            "No": 1,
+            "Conditional": 1,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 0,
+            "Invalid": 0
+          },
+          "No": {
+            "Yes": 2,
+            "No": 3,
+            "Conditional": 3,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 1,
+            "Invalid": 0
+          },
+          "Conditional": {
+            "Yes": 2,
+            "No": 4,
+            "Conditional": 2,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 2,
+            "Invalid": 0
+          },
+          "NotApplicable": {
+            "Yes": 6,
+            "No": 0,
+            "Conditional": 1,
+            "NotApplicable": 3,
+            "InsufficientEvidence": 0,
+            "Invalid": 0
+          },
+          "InsufficientEvidence": {
+            "Yes": 0,
+            "No": 0,
+            "Conditional": 0,
+            "NotApplicable": 0,
+            "InsufficientEvidence": 10,
+            "Invalid": 0
+          }
+        },
+        "citation_precision": 0.6551724137931034,
+        "citation_recall": 0.59375,
+        "invented_id_rate": 0.034482758620689655,
+        "correct_refusal_rate": 1.0,
+        "false_refusal_rate": 0.08571428571428572,
+        "latency_s_mean": 6.462194490432739,
+        "latency_s_median": 6.288203716278076,
+        "faithfulness": null,
+        "n_faithfulness_scored": null,
+        "exception_recall": null,
+        "n_exception_recall_scored": null,
+        "text_similarity": {
+          "rouge_l": 0.342635604736051,
+          "bertscore_f1": null,
+          "n": 33
+        }
+      }
+    },
+    "paired_bootstrap": {
+      "eligibility_correct": {
+        "mean_diff": 0.2222222222222222,
+        "ci95": [
+          0.1111111111111111,
+          0.35555555555555557
+        ],
+        "n": 45
+      },
+      "schema_ok_or_gated": {
+        "mean_diff": 0.17777777777777778,
+        "ci95": [
+          0.06666666666666667,
+          0.3111111111111111
+        ],
+        "n": 45
+      }
+    }
+  }
+}

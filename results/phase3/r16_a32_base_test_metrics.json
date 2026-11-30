@@ -1,0 +1,144 @@
+{
+  "config": {
+    "adapter": null,
+    "tau": 0.68,
+    "k": 4,
+    "mode": "hybrid",
+    "strategy": "structure",
+    "judge_model": null
+  },
+  "timestamp": "2026-11-30T15:23:49",
+  "result": {
+    "metrics": {
+      "n": 45,
+      "n_llm_calls": 37,
+      "n_gated": 8,
+      "json_validity": 1.0,
+      "schema_compliance": 0.7567567567567568,
+      "eligibility_accuracy": 0.26666666666666666,
+      "eligibility_accuracy_eligibility_only": 0.16,
+      "confusion_matrix": {
+        "Yes": {
+          "Yes": 4,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 2,
+          "Invalid": 0
+        },
+        "No": {
+          "Yes": 3,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 6,
+          "Invalid": 0
+        },
+        "Conditional": {
+          "Yes": 3,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 7,
+          "Invalid": 0
+        },
+        "NotApplicable": {
+          "Yes": 10,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 0,
+          "Invalid": 0
+        },
+        "InsufficientEvidence": {
+          "Yes": 2,
+          "No": 0,
+          "Conditional": 0,
+          "NotApplicable": 0,
+          "InsufficientEvidence": 8,
+          "Invalid": 0
+        }
+      },
+      "citation_precision": 0.5166666666666667,
+      "citation_recall": 0.65,
+      "invented_id_rate": 0.32432432432432434,
+      "correct_refusal_rate": 0.8,
+      "false_refusal_rate": 0.42857142857142855,
+      "latency_s_mean": 2.390567143758138,
+      "latency_s_median": 2.3112106323242188,
+      "faithfulness": null,
+      "n_faithfulness_scored": null,
+      "exception_recall": null,
+      "n_exception_recall_scored": null,
+      "text_similarity": {
+        "rouge_l": 0.26521644938419303,
+        "bertscore_f1": null,
+        "n": 33
+      }
+    },
+    "error_buckets": {
+      "false_refusal": [
+        "t-001",
+        "t-003",
+        "t-004",
+        "t-006",
+        "t-007",
+        "t-008",
+        "t-009",
+        "t-010",
+        "t-011",
+        "t-013",
+        "t-014",
+        "t-015",
+        "t-016",
+        "t-017",
+        "t-025"
+      ],
+      "invented_citation": [
+        "t-002",
+        "t-005",
+        "t-018",
+        "t-022",
+        "t-023",
+        "t-024",
+        "t-026",
+        "t-030",
+        "t-039"
+      ],
+      "parse_or_schema_failure": [
+        "t-002",
+        "t-005",
+        "t-018",
+        "t-022",
+        "t-023",
+        "t-024",
+        "t-026",
+        "t-030",
+        "t-039"
+      ],
+      "wrong_eligibility": [
+        "t-005",
+        "t-012",
+        "t-018",
+        "t-020",
+        "t-021",
+        "t-022",
+        "t-026",
+        "t-027",
+        "t-028",
+        "t-029",
+        "t-030",
+        "t-031",
+        "t-032",
+        "t-033",
+        "t-034",
+        "t-035"
+      ],
+      "answered_unanswerable": [
+        "t-036",
+        "t-039"
+      ]
+    },
+    "judge_per_question": null
+  }
+}
